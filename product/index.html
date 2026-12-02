@@ -20,8 +20,8 @@
      press gets a navy-ink outline and a hard ink "lip" underneath that
      squashes flat when pressed, like a physical toy button. Things you
      only read (tiles, panels) sit flat on the sky-blue playmat with a
-     soft shadow and no outline. Colours are always solid, never
-     gradients; motion only happens in answer to a tap.
+     soft shadow and no outline. Colours are always flat and
+     solid; motion only happens in answer to a tap.
      Fonts are self-hosted (fonts/, SIL OFL) so the app works offline and
      inside a native wrapper with no third-party requests.
      ===================================================================== */
@@ -2794,7 +2794,7 @@
 
     const banner = document.getElementById('now-banner');
     // The amber "Premium unlocked" banner is a static reassurance message;
-    // it uses almost the same amber gradient as this "do this now" banner.
+    // it uses almost the same amber as this "do this now" banner.
     // When both would show at once they read as one loud repeated block,
     // so give the time-sensitive one priority — see the design audit's
     // "color density" finding.
@@ -4546,7 +4546,7 @@
 
   // --- Pattern Match: Simon-says style memory game. The mechanic tested
   // great as-is — this is a visual/audio polish pass only: elemental
-  // tiles with a glossy gradient + glow instead of flat colored squares,
+  // tiles with bold solid colours and an icon each, a chunky pressed state,
   // and each tile now plays its own note (classic Simon-style), so a
   // round is a little tune, not just a silent flash sequence. ---
   let pmState = null;

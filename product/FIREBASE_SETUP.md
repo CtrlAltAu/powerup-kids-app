@@ -1,6 +1,6 @@
 # Firebase setup — do this before testing the new app
 
-`app.html` is now wired to the new **powerup-kids-app** project (separate from `koda-routine`, which stays untouched running your son's actual daily app). Same three steps as before, just in the new project this time.
+`app.html` is now wired to the new **powerup-kids-app** project (separate from the family app's own Firebase project, which stays untouched running your son's actual daily app). Same three steps as before, just in the new project this time.
 
 ## ⚠️ One new step if you already set this up before
 
