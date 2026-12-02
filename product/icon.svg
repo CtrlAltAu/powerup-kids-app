@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="PowerUp Kids">
+  <!-- Chunky toy tile: ink lip underneath, sun-yellow face, white bolt. Solid colours only. -->
+  <rect x="10" y="22" width="180" height="170" rx="44" fill="#23254A"/>
+  <rect x="10" y="8" width="180" height="170" rx="44" fill="#FFC633" stroke="#23254A" stroke-width="10"/>
+  <path d="M110,30 L68,108 L92,108 L80,162 L132,78 L104,78 Z" fill="#FFFFFF" stroke="#23254A" stroke-width="10" stroke-linejoin="round"/>
+</svg>
