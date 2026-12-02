@@ -3039,8 +3039,11 @@
     const totalFeats = loggedDays.reduce((sum, r) => sum + r.featsDone, 0);
 
     let streak = 0;
-    for (const r of dailyRows) {
-      if (r.hasLog && r.tasksTotal > 0 && r.tasksDone === r.tasksTotal) streak++;
+    for (let i = 0; i < dailyRows.length; i++) {
+      const r = dailyRows[i];
+      const fullyDone = r.hasLog && r.tasksTotal > 0 && r.tasksDone === r.tasksTotal;
+      if (fullyDone) streak++;
+      else if (i === 0) continue; // today still in progress: skip it, don't break the streak
       else break;
     }
 

@@ -26,9 +26,7 @@ _Last updated: 2026-12-02 by Claude Code_
 - 2026-11-30: added AGENTS.md / CLAUDE.md / STATUS.md (shared rulebook setup).
 - 2026-12-02: de-slop UI overhaul (design tokens, Phosphor icons, Lilita One + Lexend, rewritten copy, kid-mode guards).
 - 2026-12-02: landing screenshots retaken from the new UI; `Landing/` renamed to `landing/` to match `firebase.json`; family-app name removed from the repo (its old reference copy at the repo root was deleted; it's still in git history). Hosting config checked with the Firebase emulator: both targets serve the right folders.
-
-## Known issues
-- Progress report "Days in a row, all done" counts back from today, so it shows 0 until today's missions are all ticked.
+- 2026-12-02: progress report day streak fixed: an unfinished today is skipped instead of breaking the streak, and counts once all its missions are done. Fixes "Days in a row, all done", the PDF streak, the weekly streak insight and the secret-game streak bonus.
 
 ## Links
 - App: https://powerup-kids-app.web.app · Landing: https://powerup-kids-landing.web.app · Repo: CtrlAltAu/powerup-kids-app · Context: CtrlAltAu/tim-os/context/powerup-kids.md
