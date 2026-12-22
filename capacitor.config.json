@@ -1,0 +1,11 @@
+{
+  "appId": "au.com.ctrlalt.powerupkids",
+  "appName": "PowerUp Kids",
+  "webDir": "www",
+  "backgroundColor": "#CFE4F7",
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#CFE4F7" },
+    "LocalNotifications": { "smallIcon": "ic_stat_powerup", "iconColor": "#2F6BFF" }
+  }
+}

@@ -1,5 +1,7 @@
 # Apple App Store Kids Category — leaderboard compliance notes
 
+> **Update, 23 Dec 2026:** the worldwide leaderboard is now switched off (`worldLeaderboard` in `src/config.js`) and the database refuses to read or write it. The parental gate, privacy policy, terms and in-app account deletion below are built. The notes are kept for if it ever comes back.
+
 You asked me to make sure the worldwide leaderboard is "solid" for Apple. Here's
 what I found in Apple's actual App Review Guidelines, what it meant for the
 leaderboard design, and what's still outstanding before submission.

@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// PowerUp Kids database rules. This file is the source of truth:
+//   npx firebase deploy --only firestore:rules
+// Every rule here has a test in test/rules.test.mjs.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(familyId) { return signedIn() && request.auth.uid == familyId; }
+
+    // A kid device is trusted only while the sign-in code it used still
+    // exists. Making a new code deletes the old one, which switches off
+    // every device that was linked with it.
+    function devicePath() {
+      return /databases/$(database)/documents/linkedDevices/$(request.auth.uid);
+    }
+    function device() { return get(devicePath()).data; }
+    function codeStillGood(d) {
+      let codePath = /databases/$(database)/documents/linkCodes/$(d.code);
+      return exists(codePath)
+        && get(codePath).data.familyId == d.familyId
+        && get(codePath).data.childId == d.childId;
+    }
+    function isFamilyDevice(familyId) {
+      return signedIn() && exists(devicePath())
+        && device().familyId == familyId && codeStillGood(device());
+    }
+    function isChildDevice(familyId, childId) {
+      return isFamilyDevice(familyId) && device().childId == childId;
+    }
+
+    match /families/{familyId} {
+      allow get: if isOwner(familyId) || isFamilyDevice(familyId);
+      // "tier" is never the app's to change. Families marked premium during
+      // the beta keep it; new purchases live in /entitlements.
+      allow create: if isOwner(familyId) && request.resource.data.get('tier', 'free') == 'free';
+      allow update: if isOwner(familyId)
+        && request.resource.data.get('tier', 'free') == resource.data.get('tier', 'free');
+      allow delete: if isOwner(familyId);
+
+      match /childLogs/{childId} {
+        allow read, create, update: if isOwner(familyId) || isChildDevice(familyId, childId);
+        allow delete: if isOwner(familyId);
+      }
+
+      match /leaderboard/{childId} {
+        allow read: if isOwner(familyId) || isFamilyDevice(familyId);
+        allow create, update: if isOwner(familyId) || isChildDevice(familyId, childId);
+        allow delete: if isOwner(familyId);
+      }
+    }
+
+    // Paid status. Written only by the billing webhook (functions/index.js),
+    // which uses admin access and skips these rules.
+    match /entitlements/{familyId} {
+      allow get: if isOwner(familyId) || isFamilyDevice(familyId);
+      allow list, write: if false;
+    }
+
+    // Kid sign-in codes. You must already know a code to look it up. A parent
+    // can list their own.
+    match /linkCodes/{code} {
+      allow get: if signedIn();
+      allow list: if isOwner(resource.data.familyId);
+      allow create: if isOwner(request.resource.data.familyId)
+        && code.matches('^[A-HJKMNP-Z2-9]{6,8}$')
+        && request.resource.data.childId is string;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.familyId);
+    }
+
+    match /linkedDevices/{deviceId} {
+      allow get: if signedIn() && (request.auth.uid == deviceId || resource.data.familyId == request.auth.uid);
+      allow list: if isOwner(resource.data.familyId);
+      allow create, update: if signedIn() && request.auth.uid == deviceId
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && codeStillGood(request.resource.data);
+      allow delete: if signedIn()
+        && (request.auth.uid == deviceId || resource.data.familyId == request.auth.uid);
+    }
+
+    // The worldwide leaderboard is off for launch. Nobody can read or add to
+    // it. A parent can still remove an entry made during the beta.
+    match /globalLeaderboard/{entryId} {
+      allow read, create, update: if false;
+      allow delete: if signedIn() && (resource == null || resource.data.familyId == request.auth.uid);
+    }
+  }
+}

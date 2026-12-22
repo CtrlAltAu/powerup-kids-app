@@ -90,7 +90,7 @@
     background-color: var(--sky);
     color: var(--ink);
     margin: 0;
-    padding: var(--sp-4);
+    padding: calc(var(--sp-4) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -208,6 +208,8 @@
   .field-input::placeholder { color: var(--ink-faint); }
   .field-input:focus { outline: none; border-color: var(--cobalt); box-shadow: 0 0 0 3px var(--cobalt-tint); }
   .toggle-row { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); font-weight: 600; cursor: pointer; }
+  .consent-row { align-items: flex-start; font-size: var(--fs-sm); font-weight: 500; margin-bottom: var(--sp-3); }
+  .inline-link { background: none; border: none; padding: 0; color: var(--cobalt-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .toggle-row input { width: 22px; height: 22px; accent-color: var(--cobalt); flex-shrink: 0; }
   .setting-block { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-3) 0; border-top: 2px solid var(--line); }
   .setting-block > .setting-head { display: flex; align-items: center; gap: var(--sp-2); font-weight: 700; }
@@ -227,8 +229,8 @@
   .auth-error.ok { background: var(--go-tint); border-color: var(--go); color: var(--go-text); }
   .code-input {
     width: 100%; background: var(--paper); border: var(--bw) solid var(--ink); border-radius: var(--r-btn);
-    padding: 14px 8px; color: var(--ink); font-family: var(--font-display); font-size: 36px;
-    text-align: center; letter-spacing: 10px; text-transform: uppercase; margin-bottom: var(--sp-3);
+    padding: 14px 8px; color: var(--ink); font-family: var(--font-display); font-size: 28px;
+    text-align: center; letter-spacing: 4px; text-transform: uppercase; margin-bottom: var(--sp-3);
   }
   .code-input::placeholder { color: var(--line); }
   .code-input:focus { outline: none; border-color: var(--cobalt); box-shadow: 0 0 0 3px var(--cobalt-tint); }
@@ -349,6 +351,15 @@
   }
   .parent-banner .i { width: 20px; height: 20px; }
   .parent-banner button { background: none; border: none; color: var(--ink); cursor: pointer; padding: 6px; display: flex; }
+  .reminder-card { display: flex; align-items: center; gap: var(--sp-2); background: var(--teal-tint); border-radius: var(--r-tile); padding: 10px 12px; font-weight: 600; }
+  .plan-list { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .plan-opt { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); width: 100%; text-align: left; background: var(--paper); border: var(--bw) solid var(--ink); border-radius: var(--r-btn); padding: 12px 14px; cursor: pointer; }
+  .plan-opt.selected { background: var(--sun-tint); box-shadow: 0 0 0 3px var(--sun); }
+  .plan-opt strong { display: block; } .plan-opt .txt { font-size: var(--fs-sm); color: var(--ink-soft); }
+  .plan-price { text-align: right; }
+  .plan-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 var(--sp-2); }
+  .theme-opt .txt { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-soft); }
+  .theme-opt.selected .txt { color: #fff; }
   .pending-feats { background: var(--sun-tint); border-radius: var(--r-tile); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
   .pending-feats .pending-head { font-size: var(--fs-sm); font-weight: 700; }
   .review-btn { width: 44px; height: 44px; padding: 0; flex-shrink: 0; }
@@ -414,7 +425,7 @@
 
   /* ---------- Toasts ---------- */
   .hype-toast, .nudge-toast {
-    position: fixed; left: 50%; top: 14px; transform: translate(-50%, -160%);
+    position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -160%);
     display: flex; align-items: center; gap: 10px;
     background: var(--paper); color: var(--ink); border: var(--bw) solid var(--ink); box-shadow: 0 var(--lip) 0 var(--ink);
     font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.3px; line-height: 1.2;
@@ -433,7 +444,7 @@
   /* Transition Cue: calmer than the toasts on purpose. Slow slide, soft
      colours, stays up with a shrinking bar rather than flashing. */
   .transition-cue-banner {
-    position: fixed; left: 50%; top: 14px; transform: translate(-50%, -160%);
+    position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -160%);
     background: var(--paper); border: var(--bw) solid var(--ink); border-radius: var(--r-tile);
     box-shadow: 0 var(--lip) 0 var(--ink); z-index: 85;
     width: min(92vw, 420px); opacity: 0; padding: 10px 12px 12px;
@@ -781,6 +792,10 @@
       <input class="field-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com">
       <label class="field-label" for="auth-password">Password</label>
       <input class="field-input" id="auth-password" type="password" autocomplete="current-password" placeholder="6 characters or more">
+      <label class="toggle-row consent-row hidden" id="consent-row">
+        <input type="checkbox" id="auth-consent">
+        <span>I'm a parent or guardian, 18 or over. I agree to the <button type="button" class="inline-link" data-page="terms.html">Terms</button> and <button type="button" class="inline-link" data-page="privacy.html">Privacy policy</button>, including how my kid's details are used.</span>
+      </label>
       <button class="primary-btn" id="auth-submit-btn" style="width:100%">Log in</button>
     </div>
     <div class="auth-links">
@@ -795,10 +810,10 @@
   <div id="kid-screen" class="hidden">
     <div class="auth-logo"><span class="chip xl c-cobalt" data-icon="game-controller"></span></div>
     <h1 class="auth-title">Enter your code</h1>
-    <p class="auth-subtitle">Ask a grown-up for your 6-letter code.</p>
+    <p class="auth-subtitle">Ask a grown-up for your code.</p>
     <div class="card">
       <div class="auth-error" id="kid-error" role="alert"></div>
-      <input class="code-input" id="kid-code-input" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" aria-label="Your code">
+      <input class="code-input" id="kid-code-input" maxlength="9" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" aria-label="Your code">
       <button class="primary-btn go" id="kid-submit-btn" style="width:100%">Start</button>
     </div>
     <button class="link-btn" id="kid-back-btn"><span data-icon="arrow-left"></span>Back</button>
@@ -821,6 +836,7 @@
              games button below, unlinked to any kid. -->
         <button class="icon-btn hidden kid-only" id="leaderboard-btn" title="Leaderboard" aria-label="Leaderboard"><span data-icon="trophy"></span></button>
         <button class="icon-btn hidden kid-only" id="game-btn" title="Games" aria-label="Games"><span data-icon="game-controller"></span></button>
+        <button class="icon-btn kid-only hidden" id="leave-kid-view-btn" title="Grown-ups" aria-label="Grown-ups: leave kid view"><span data-icon="lock-simple"></span></button>
         <button class="icon-btn parent-only" id="parent-games-btn" title="Games for you" aria-label="Games for you"><span data-icon="dice-five"></span></button>
         <button class="icon-btn parent-only" id="settings-btn" title="Parent menu" aria-label="Parent menu"><span data-icon="gear-six"></span></button>
       </div>
@@ -859,7 +875,14 @@
         <button class="upgrade-chip" id="upgrade-btn-1">Upgrade</button>
       </div>
       <div class="tier-banner premium hidden parent-only" id="tier-banner-premium">
-        <span><span data-icon="star"></span>Premium is on</span>
+        <span><span data-icon="star"></span><span id="premium-banner-text">Premium is on</span></span>
+      </div>
+
+      <div class="reminder-card kid-only hidden" id="reminder-card">
+        <span class="chip sm c-teal" data-icon="bell"></span>
+        <span style="flex:1;">Want a buzz when it's time for a mission?</span>
+        <button class="ghost-btn small" id="reminder-card-btn">Yes</button>
+        <button class="link-btn" id="reminder-card-no" aria-label="No thanks"><span data-icon="x"></span></button>
       </div>
 
       <div class="now-banner kid-only" id="now-banner" role="status">
@@ -904,6 +927,7 @@
       <!-- The two things a parent needs mid-day. Everything else lives in
            the parent menu (gear icon). -->
       <div class="quick-actions parent-only">
+        <button class="ghost-btn" id="kid-view-btn"><span data-icon="hand-heart"></span>Hand to kid</button>
         <button class="ghost-btn" id="edit-tasks-btn"><span data-icon="edit"></span>Edit missions</button>
         <button class="ghost-btn" id="reset-btn" title="Missions reset on their own each day. This clears today's ticks early."><span data-icon="arrows-clockwise"></span>Clear today</button>
       </div>
@@ -953,17 +977,18 @@
 <!-- ============ MODALS rendered via JS ============ -->
 <div id="modal-root"></div>
 
-<!-- Firebase SDK -->
+<!-- vendor/app.js is built from src/ by `npm run build` -->
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
   import {
-    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-    signInAnonymously, onAuthStateChanged, signOut, sendPasswordResetEmail
-  } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
-  import {
-    getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot,
-    collection, query, orderBy, limit, getDocs
-  } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+    CONFIG, initializeApp, getAuth, initializeAuth, indexedDBLocalPersistence,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword, signInAnonymously, onAuthStateChanged,
+    signOut, sendPasswordResetEmail, sendEmailVerification, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
+    isNative, platform, buzz, remindersAllowed, askForReminders, syncReminders, clearReminders, notifyNow,
+    openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing,
+    ROUTINES, buildTasks
+  } from "./vendor/app.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyACXCYNt9Z8nbUgLh3zdCnOxhiv4-ATVaM",
@@ -1066,7 +1091,7 @@
     "smiley-wink": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM184,116H152a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Z\"/>",
     "gear-six": "<path d=\"M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"/>",
     "dice-five": "<path d=\"M192,32H64A32,32,0,0,0,32,64V192a32,32,0,0,0,32,32H192a32,32,0,0,0,32-32V64A32,32,0,0,0,192,32ZM92,176a12,12,0,1,1,12-12A12,12,0,0,1,92,176Zm0-72a12,12,0,1,1,12-12A12,12,0,0,1,92,104Zm36,36a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm36,36a12,12,0,1,1,12-12A12,12,0,0,1,164,176Zm0-72a12,12,0,1,1,12-12A12,12,0,0,1,164,104Z\"/>",
-    "lock-simple": "<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z\"/>",
+    "lock-simple": "<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-72,78.63V184a8,8,0,0,1-16,0V158.63a24,24,0,1,1,16,0ZM160,80H96V56a32,32,0,0,1,64,0Z\"/>",
     "info": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-4,48a12,12,0,1,1-12,12A12,12,0,0,1,124,72Zm12,112a16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40a8,8,0,0,1,0,16Z\"/>",
     "clipboard-text": "<path d=\"M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z\"/>",
     "file-pdf": "<path d=\"M44,120H212a4,4,0,0,0,4-4V88a8,8,0,0,0-2.34-5.66l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v76A4,4,0,0,0,44,120ZM152,44l44,44H152Zm72,108.53a8.18,8.18,0,0,1-8.25,7.47H192v16h15.73a8.17,8.17,0,0,1,8.25,7.47,8,8,0,0,1-8,8.53H192v15.73a8.17,8.17,0,0,1-7.47,8.25,8,8,0,0,1-8.53-8V152a8,8,0,0,1,8-8h32A8,8,0,0,1,224,152.53ZM64,144H48a8,8,0,0,0-8,8v55.73A8.17,8.17,0,0,0,47.47,216,8,8,0,0,0,56,208v-8h7.4c15.24,0,28.14-11.92,28.59-27.15A28,28,0,0,0,64,144Zm-.35,40H56V160h8a12,12,0,0,1,12,13.16A12.25,12.25,0,0,1,63.65,184ZM128,144H112a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h15.32c19.66,0,36.21-15.48,36.67-35.13A36,36,0,0,0,128,144Zm-.49,56H120V160h8a20,20,0,0,1,20,20.77C147.58,191.59,138.34,200,127.51,200Z\"/>",
@@ -1257,8 +1282,14 @@
   hydrateIcons();
 
   const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
+  // Inside the phone apps, getAuth() tries to load a Google web script that
+  // never arrives on iOS and sign-in hangs. Naming the storage avoids it.
+  const auth = isNative ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
+  // Keeps a copy on the device, so ticking a mission works with no signal and
+  // syncs when it comes back.
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
 
   // ---------------------------------------------------------------------
   // Default starter template seeded for every brand-new family.
@@ -1267,13 +1298,19 @@
     return 'id-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   }
 
-  // 6-char link code, no ambiguous characters (no 0/O, 1/I/L).
+  // 8-character link code, no look-alikes (no 0/O, 1/I/L). It is the only
+  // thing standing between a stranger and a kid's list, so it has to be
+  // properly random and too long to guess.
   function makeLinkCode() {
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let s = '';
-    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    while (s.length < 8) {
+      const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+      if (byte < 248) s += chars[byte % 31]; // 248 = 31 x 8, keeps every letter equally likely
+    }
     return s;
   }
+  function showCode(code) { return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code; }
 
   function defaultTasks() {
     return [
@@ -1400,6 +1437,51 @@
   // block a kid device from writing the family doc.)
   function isParent() { return sessionRole === 'parent'; }
 
+  // Kid view: a parent hands over their own phone. The kid gets the same
+  // locked-down screen as on a linked device, and it survives a restart, so
+  // closing the app isn't a way out. A grown-up question gets you back.
+  function readKidView() { try { return localStorage.getItem('kidView'); } catch (e) { return null; } }
+  function setKidView(childId) {
+    try { childId ? localStorage.setItem('kidView', childId) : localStorage.removeItem('kidView'); } catch (e) { /* private mode */ }
+    const on = !!childId;
+    if (on) sessionRole = 'kid';
+    document.body.classList.toggle('kid-mode', on);
+    document.getElementById('leave-kid-view-btn').classList.toggle('hidden', !on);
+  }
+  document.getElementById('leave-kid-view-btn').addEventListener('click', () => {
+    parentalGate(() => { sessionRole = 'parent'; setKidView(null); clearReminders(); render(); });
+  });
+
+  // "Grown-ups only" check. Apple asks for one before anything that spends
+  // money or leaves the app. Sits above whatever is already open.
+  function parentalGate(onPass) {
+    const a = 12 + Math.floor(Math.random() * 8);
+    const b = 6 + Math.floor(Math.random() * 4);
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay centered';
+    overlay.id = 'gate-overlay';
+    overlay.innerHTML = `
+      <div class="modal-sheet center" role="dialog" aria-labelledby="gate-title">
+        ${iconChip('lock-simple', 'xl', 'cobalt')}
+        <h2 id="gate-title">Grown-ups only</h2>
+        <p>What is ${a} × ${b}?</p>
+        <input class="field-input" id="gate-answer" inputmode="numeric" autocomplete="off" aria-label="Answer" style="text-align:center; font-size:24px; max-width:160px;">
+        <button class="primary-btn" id="gate-ok" style="width:100%;">Continue</button>
+        <button class="link-btn" id="gate-cancel">Cancel</button>
+      </div>`;
+    document.body.appendChild(overlay);
+    const input = overlay.querySelector('#gate-answer');
+    const check = () => {
+      const right = Number(input.value) === a * b;
+      overlay.remove();
+      if (right) onPass(); else parentalGate(onPass); // a fresh question each time
+    };
+    overlay.querySelector('#gate-ok').addEventListener('click', () => { if (input.value.trim()) check(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) check(); });
+    overlay.querySelector('#gate-cancel').addEventListener('click', () => overlay.remove());
+    input.focus();
+  }
+
   function showScreen(name) {
     els.authScreen.classList.toggle('hidden', name !== 'auth');
     els.kidScreen.classList.toggle('hidden', name !== 'kid');
@@ -1421,9 +1503,9 @@
           <ul class="info-list">
             <li>${iconChip('check-circle', 'sm', 'go')}<div><strong>A daily checklist kids run themselves</strong><span class="txt">Getting dressed, homework, chores, bedtime: each one is a mission they tick off.</span></div></li>
             <li>${iconChip('heart', 'sm', 'pink')}<div><strong>Made with ADHD and autistic kids in mind</strong><span class="txt">Clear steps, a picture for each one, steady timing, and praise instead of nagging.</span></div></li>
-            <li>${iconChip('link', 'sm', 'cobalt')}<div><strong>Their device or yours</strong><span class="txt">Kids sign in with a 6-letter code. No email needed.</span></div></li>
-            <li>${iconChip('star', 'sm', 'sun')}<div><strong>Free or Premium</strong><span class="txt">Free covers daily missions. Premium adds bonus feats, levels, games, more kids and progress reports.</span></div></li>
-            <li>${iconChip('shield-check', 'sm', 'teal')}<div><strong>Private by default</strong><span class="txt">The worldwide leaderboard is opt-in and only shows a made-up nickname.</span></div></li>
+            <li>${iconChip('link', 'sm', 'cobalt')}<div><strong>Their device or yours</strong><span class="txt">Kids sign in with a code. No email needed.</span></div></li>
+            <li>${iconChip('star', 'sm', 'sun')}<div><strong>Free or Premium</strong><span class="txt">Free covers one kid and up to 10 missions you choose. Premium adds bonus feats, levels, games, more kids and progress reports.</span></div></li>
+            <li>${iconChip('shield-check', 'sm', 'teal')}<div><strong>Private</strong><span class="txt">No ads, no tracking, and no way for strangers to see or contact your kid.</span></div></li>
           </ul>
           <button class="primary-btn" id="close-about-btn" style="width:100%;">Got it</button>
         </div>
@@ -1441,9 +1523,16 @@
     authMode = authMode === 'login' ? 'signup' : 'login';
     els.authSubmitBtn.textContent = authMode === 'login' ? 'Log in' : 'Create account';
     els.authToggleBtn.textContent = authMode === 'login' ? 'New here? Create an account' : 'Have an account? Log in';
+    document.getElementById('consent-row').classList.toggle('hidden', authMode !== 'signup');
+    els.authPassword.autocomplete = authMode === 'login' ? 'current-password' : 'new-password';
     els.authError.classList.remove('show');
   });
+  document.querySelectorAll('.inline-link[data-page]').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault();
+    openLink(b.dataset.page);
+  }));
 
+  let consentGiven = null; // set at sign-up, saved with the new family doc
   els.authSubmitBtn.addEventListener('click', async () => {
     const email = els.authEmail.value.trim();
     const password = els.authPassword.value;
@@ -1452,10 +1541,16 @@
       showAuthError('Enter an email and password.');
       return;
     }
+    if (authMode === 'signup' && !document.getElementById('auth-consent').checked) {
+      showAuthError('Tick the box to say you agree first.');
+      return;
+    }
     els.authSubmitBtn.disabled = true;
     try {
       if (authMode === 'signup') {
-        await createUserWithEmailAndPassword(auth, email, password);
+        consentGiven = { version: CONFIG.consentVersion, at: new Date().toISOString() };
+        const { user } = await createUserWithEmailAndPassword(auth, email, password);
+        sendEmailVerification(user).catch(() => {});
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
@@ -1533,8 +1628,17 @@
     allChildLogs = {};
     helpFlagsSeen = {};
     expandedChildId = null;
+    if (unsubEntitlement) { unsubEntitlement(); unsubEntitlement = null; }
+    entitlement = null;
+    storeSaysPremium = false;
+    prunedKids.clear();
 
     if (!user) {
+      familyData = null;
+      activeChildId = null;
+      sessionRole = 'parent';
+      setKidView(null);
+      clearReminders();
       document.body.classList.remove('kid-mode');
       showScreen('auth');
       return;
@@ -1542,8 +1646,8 @@
 
     if (user.isAnonymous) {
       // Kid device — look up which family/child this device was linked to.
-      const deviceSnap = await getDoc(doc(db, 'linkedDevices', user.uid));
-      if (!deviceSnap.exists()) {
+      const deviceSnap = await getDoc(doc(db, 'linkedDevices', user.uid)).catch(() => null);
+      if (!deviceSnap || !deviceSnap.exists()) {
         showScreen('kid');
         return;
       }
@@ -1551,6 +1655,7 @@
       sessionRole = 'kid';
       document.body.classList.add('kid-mode');
       familyRef = doc(db, 'families', familyId);
+      watchEntitlement();
       subscribeToFamily();
       setActiveChild(childId, { persist: false });
       showScreen('app');
@@ -1561,7 +1666,14 @@
     sessionRole = 'parent';
     document.body.classList.remove('kid-mode');
     familyRef = doc(db, 'families', user.uid);
-    const snap = await getDoc(familyRef);
+    let snap;
+    try {
+      snap = await getDoc(familyRef);
+    } catch (err) {
+      showScreen('auth');
+      showAuthError("Can't reach your family's list. Check your connection and open the app again.");
+      return;
+    }
 
     let isNewFamily = false;
     if (!snap.exists()) {
@@ -1569,8 +1681,10 @@
       familyData = {
         email: user.email,
         tier: 'free',
+        consent: consentGiven,
         activeChildId: seedChild.id,
         children: { [seedChild.id]: seedChild },
+        setupPending: true,
         parentMissions: defaultParentMissions(),
         parentMissionLog: {},
         parentCalendar: {}
@@ -1580,10 +1694,16 @@
       expandedChildId = seedChild.id; // land straight on the new kid's setup, not a summary bar for a kid with nothing in it yet
     }
 
+    watchEntitlement();
+    startBilling();
+    const viewing = readKidView();
+    if (viewing && snap.exists() && snap.data().children[viewing]) setKidView(viewing);
     subscribeToFamily();
+    if (sessionRole === 'kid') setActiveChild(viewing, { persist: false });
     showScreen('app');
-    if (isNewFamily) setTimeout(openOnboardingTipsModal, 500);
+    if (isNewFamily || (snap.exists() && snap.data().setupPending)) openSetup();
   });
+  hideSplash();
 
   // Live sync of the routine/tier data (parent-editable). Also keeps the
   // active-child logs subscription in step when it changes on another device.
@@ -1599,6 +1719,15 @@
         }
       }
       render();
+    }, () => {
+      // Refused. On a kid's device that means a grown-up made a new code.
+      if (!currentUser || !currentUser.isAnonymous) return;
+      signOut(auth).then(() => {
+        showScreen('kid');
+        const errEl = document.getElementById('kid-error');
+        errEl.textContent = 'Your code was changed. Ask a grown-up for the new one.';
+        errEl.classList.add('show');
+      });
     });
   }
 
@@ -1618,12 +1747,58 @@
     }
   }
 
-  async function saveFamily() {
-    await setDoc(familyRef, familyData);
+  // With no signal, a save is safe on the device straight away but its promise
+  // only settles once the server hears about it. Waiting on that would freeze
+  // the screen, so give it a moment and carry on.
+  function settle(saving) {
+    saving.catch((err) => {
+      console.error('Save failed', err);
+      showNudgeToast("That didn't save. Check your connection.", 'info');
+    });
+    return Promise.race([saving, new Promise((done) => setTimeout(done, 1200))]).catch(() => {});
   }
 
+  async function saveFamily() {
+    await settle(setDoc(familyRef, familyData));
+  }
+
+  // Only today's page and the top-level fields go up. A parent's phone and a
+  // kid's tablet share this document, and writing all of it would let an
+  // out-of-date device wipe out earlier days.
   async function saveChildLogs() {
-    await setDoc(childLogsRefCurrent, childLogsData);
+    const today = todayKey();
+    const fields = Object.keys(childLogsData).filter((k) => k !== 'logs').map((k) => new FieldPath(k));
+    if (childLogsData.logs && childLogsData.logs[today]) fields.push(new FieldPath('logs', today));
+    if (!fields.length) return;
+    await settle(setDoc(childLogsRefCurrent, childLogsData, { mergeFields: fields }));
+    updateReminders();
+  }
+
+  // Old daily logs are deleted, not kept forever (promised in privacy.html).
+  const prunedKids = new Set();
+  function pruneOldLogs(childId) {
+    if (prunedKids.has(childId) || !allChildLogs[childId]) return;
+    prunedKids.add(childId);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - CONFIG.keepLogDays);
+    const cutoffKey = cutoff.toISOString().slice(0, 10);
+    const old = Object.keys(allChildLogs[childId].logs || {}).filter((k) => k < cutoffKey);
+    if (!old.length) return;
+    const changes = old.flatMap((k) => [new FieldPath('logs', k), deleteField()]);
+    updateDoc(doc(db, 'families', familyRef.id, 'childLogs', childId), ...changes).catch(() => {});
+  }
+
+  // Phone reminders belong on the kid's device (or whichever phone is in kid
+  // view), so a parent isn't buzzed for every mission.
+  function updateReminders() {
+    const child = activeChild();
+    if (sessionRole !== 'kid' || !child) return;
+    const cue = transitionCueFor(child);
+    syncReminders({
+      missions: child.tasks,
+      cueMinutes: cue.enabled ? cue.minutesBefore : 0,
+      doneToday: { ...(todaysLog().tasksEverDone || {}) }
+    }).catch(() => {});
   }
 
   // ---------------------------------------------------------------------
@@ -1633,7 +1808,7 @@
     const input = document.getElementById('kid-code-input');
     const errEl = document.getElementById('kid-error');
     const btn = document.getElementById('kid-submit-btn');
-    const code = input.value.trim().toUpperCase();
+    const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     errEl.classList.remove('show');
     if (!code) { errEl.textContent = 'Type in your code first.'; errEl.classList.add('show'); return; }
 
@@ -1654,6 +1829,7 @@
       sessionRole = 'kid';
       document.body.classList.add('kid-mode');
       familyRef = doc(db, 'families', familyId);
+      watchEntitlement();
       subscribeToFamily();
       setActiveChild(childId, { persist: false });
       showScreen('app');
@@ -1672,8 +1848,28 @@
     return familyData && familyData.children ? familyData.children[activeChildId] : null;
   }
 
+  // Premium comes from one of four places. None can be set by the app itself:
+  //  - the entitlements doc, written by the billing webhook (reaches kid devices)
+  //  - the store, on the phone that just paid, before the webhook lands
+  //  - "tier" on families marked premium during the beta (rules lock it)
+  //  - the open web beta, while CONFIG.webBetaPremium is on
+  let entitlement = null;
+  let storeSaysPremium = false;
+  const webBeta = CONFIG.webBetaPremium && !isNative && !new URLSearchParams(location.search).has('free');
   function isPremium() {
-    return familyData && familyData.tier === 'premium';
+    if (!familyData) return false;
+    const paid = !!entitlement && entitlement.active && entitlement.expiresAt > Date.now();
+    return paid || storeSaysPremium || webBeta || familyData.tier === 'premium';
+  }
+  let unsubEntitlement = null;
+  function watchEntitlement() {
+    unsubEntitlement = onSnapshot(doc(db, 'entitlements', familyRef.id), (snap) => {
+      entitlement = snap.exists() ? snap.data() : null;
+      render();
+    }, () => { entitlement = null; });
+  }
+  function startBilling() {
+    billing.start(currentUser.uid, (on) => { storeSaysPremium = on; render(); }).catch((e) => console.error('Billing', e));
   }
 
   function setAvatar(el, value) {
@@ -1729,6 +1925,7 @@
     // Tier banners
     document.getElementById('tier-banner-free').classList.toggle('hidden', isPremium());
     document.getElementById('tier-banner-premium').classList.toggle('hidden', !isPremium());
+    document.getElementById('premium-banner-text').textContent = webBeta ? 'Beta: everything is unlocked' : 'Premium is on';
     document.getElementById('bonus-section').classList.toggle('hidden', !isPremium());
     document.getElementById('feats-locked-panel').classList.toggle('hidden', isPremium());
     document.getElementById('game-btn').classList.toggle('hidden', !isPremium());
@@ -1739,6 +1936,8 @@
     if (isPremium()) renderFeats();
     updateNowBanner();
     updateLevelChip();
+    updateReminders();
+    renderReminderCard();
   }
 
   // ---------------------------------------------------------------------
@@ -1766,6 +1965,7 @@
       let firstSnapshot = true;
       allChildUnsubs[id] = onSnapshot(ref, (snap) => {
         allChildLogs[id] = snap.exists() ? snap.data() : { logs: {} };
+        pruneOldLogs(id);
         noticeNewHelpFlags(id, firstSnapshot);
         firstSnapshot = false;
         renderKidsSummary();
@@ -1789,6 +1989,7 @@
       return;
     }
     const child = familyData.children[childId];
+    if (!isParent()) return; // kid view on this same phone: no need to tell the kid
     flaggedIds.forEach((taskId) => {
       if (seen.has(taskId)) return;
       seen.add(taskId);
@@ -2657,7 +2858,7 @@
     log.tasks[taskId] = !wasDone;
     // Finishing a mission answers the "I need help" flag on its own.
     if (!wasDone && log.helpRequested && log.helpRequested[taskId]) delete log.helpRequested[taskId];
-    if (navigator.vibrate) navigator.vibrate(40);
+    buzz(40);
 
     if (!wasDone) {
       justCompletedTaskId = taskId;
@@ -2725,7 +2926,7 @@
       log.helpRequested[taskId] = true;
       if (!log.helpRequestedEver) log.helpRequestedEver = {};
       log.helpRequestedEver[taskId] = true;
-      if (navigator.vibrate) navigator.vibrate(30);
+      buzz(30);
     }
     renderTasks();
     await saveChildLogs();
@@ -2754,11 +2955,11 @@
       // tapping it again while it's waiting just cancels the request
       delete log.featsPending[featId];
       log.feats[featId] = false;
-      if (navigator.vibrate) navigator.vibrate(20);
+      buzz(20);
     } else {
       log.featsPending[featId] = Date.now();
       log.feats[featId] = true;
-      if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+      buzz([30, 50, 30]);
       showHype('Nice! Ask a grown-up to check it.', false, false, 'hourglass');
     }
     renderFeats();
@@ -2816,9 +3017,22 @@
   // Builder screen (Edit Missions / Edit Feats) — Premium only
   // ---------------------------------------------------------------------
   document.getElementById('edit-tasks-btn').addEventListener('click', () => {
-    if (!isPremium()) { openUpgradeModal('Changing missions is a Premium feature. The free plan uses a starter routine.'); return; }
     openBuilder('tasks');
   });
+  document.getElementById('kid-view-btn').addEventListener('click', () => {
+    if (!isParent()) return;
+    setKidView(activeChildId);
+    closeModal();
+    render();
+    showNudgeToast('Ready to hand over. The lock button brings you back.', 'lock-simple');
+  });
+
+  // The free plan can change everything about its missions, up to a limit.
+  function atMissionLimit() {
+    if (builderMode !== 'tasks' || isPremium() || builderDraft.length < CONFIG.freeMissionLimit) return false;
+    openUpgradeModal(`The free plan holds ${CONFIG.freeMissionLimit} missions. Premium has no limit.`);
+    return true;
+  }
   document.getElementById('edit-feats-btn').addEventListener('click', () => openBuilder('feats'));
   document.getElementById('builder-back').addEventListener('click', closeBuilder);
 
@@ -2928,6 +3142,7 @@
   }
 
   document.getElementById('builder-add-btn').addEventListener('click', () => {
+    if (atMissionLimit()) return;
     if (builderMode === 'tasks') {
       builderDraft.push({ id: makeId(), time: '12:00', emoji: 'star', title: 'New mission', desc: '' });
     } else {
@@ -2994,6 +3209,7 @@
         row.innerHTML = `<div class="builder-row-main" style="display:flex; align-items:center; gap:10px;">${iconChip(t.icon, 'sm')}<div class="task-title">${escapeHtml(t.name)}</div></div><span class="add-mark">${icon('plus')}</span>`;
       }
       row.addEventListener('click', () => {
+        if (atMissionLimit()) return;
         if (builderMode === 'tasks') {
           builderDraft.push({ id: makeId(), time: t.time, emoji: t.emoji, title: t.title, desc: t.desc || '' });
         } else {
@@ -3207,23 +3423,9 @@
   // ---------------------------------------------------------------------
   // Real PDF export — a proper downloadable .pdf a parent can attach to an
   // email to an OT/paediatrician/psychologist, rather than relying on the
-  // browser's print dialog. jsPDF is loaded from a CDN on first use only
-  // (Premium feature, used occasionally) so it never slows down app startup.
+  // browser's print dialog. The PDF code loads on first use only, so it never
+  // slows down app startup. On a phone this opens the share sheet.
   // ---------------------------------------------------------------------
-  let jsPDFLoadPromise = null;
-  function ensureJsPDF() {
-    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
-    if (jsPDFLoadPromise) return jsPDFLoadPromise;
-    jsPDFLoadPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      s.onload = () => resolve();
-      s.onerror = () => { jsPDFLoadPromise = null; reject(new Error('offline')); };
-      document.head.appendChild(s);
-    });
-    return jsPDFLoadPromise;
-  }
-
   function drawPDFTable(doc, startY, columns, rows, pageHeight) {
     const marginX = 14;
     let y = startY;
@@ -3248,9 +3450,7 @@
     const btn = document.getElementById('report-pdf-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Making PDF…'; }
     try {
-      await ensureJsPDF();
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
+      const doc = await makePdf();
       const pageHeight = doc.internal.pageSize.getHeight();
       const child = activeChild();
       const data = computeReportData(days);
@@ -3325,9 +3525,9 @@
       doc.text('Missions and feats are parent-defined daily routine items; mood/focus/energy are self-reported by the child. This is not a clinical assessment.', 14, pageHeight - 10, { maxWidth: 182 });
 
       const fname = `${child.name.replace(/[^a-z0-9]+/gi, '-')}-progress-report-${todayKey()}.pdf`;
-      doc.save(fname);
+      await savePdf(doc, fname);
     } catch (e) {
-      alert("Couldn't make the PDF. Check your connection and try again. The first one needs a quick download.");
+      alert("Couldn't make the PDF. Please try again.");
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = `${icon('file-pdf')}Save as PDF`; }
     }
@@ -3503,7 +3703,7 @@
               <p class="field-hint">Quieter level-ups: a soft chime and a slow fade, no burst.</p>
               <label class="toggle-row"><input type="checkbox" id="edit-calm-celebrations" ${child.calmCelebrations ? 'checked' : ''}>Turn on</label>
             </div>
-            <div class="setting-block">
+            <div class="setting-block${CONFIG.worldLeaderboard ? '' : ' hidden'}">
               <div class="setting-head">${iconChip('globe-hemisphere-west', 'sm', 'cobalt')}Worldwide leaderboard</div>
               <p class="field-hint">Shows a made-up nickname only. Never a real name.</p>
               <label class="toggle-row"><input type="checkbox" id="edit-global-optin" ${child.globalOptIn ? 'checked' : ''}>Join</label>
@@ -3516,6 +3716,7 @@
             </div>
             <button class="primary-btn" id="save-edit-kid-btn">Save</button>
             <button class="link-btn" id="cancel-edit-kid-btn">Cancel</button>
+            <button class="ghost-btn danger" id="remove-kid-btn">${icon('trash')}Remove ${escapeHtml(child.name)} and their history</button>
           </div>
         </div>
       `;
@@ -3560,6 +3761,7 @@
 
       document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
       document.getElementById('cancel-edit-kid-btn').addEventListener('click', closeModal);
+      document.getElementById('remove-kid-btn').addEventListener('click', () => removeKid(child.id));
       document.getElementById('edit-transition-enabled').addEventListener('change', (e) => {
         document.getElementById('edit-transition-wrap').style.display = e.target.checked ? '' : 'none';
       });
@@ -3667,15 +3869,16 @@
   function openLinkCodeModal() {
     if (!isParent()) return;
     const child = activeChild();
+    if (!currentUser.emailVerified && !child.linkCode) { openConfirmEmail(); return; }
     const root = document.getElementById('modal-root');
     root.innerHTML = `
       <div class="modal-overlay" id="modal-overlay">
         <div class="modal-sheet center">
           <h2>${escapeHtml(child.name)}'s sign-in code</h2>
           <p>On their device, open this app, tap "I'm a kid — use my code" and type this in. They'll only see their own missions.</p>
-          <div class="code-display" id="link-code-value">${child.linkCode ? escapeHtml(child.linkCode) : '------'}</div>
+          <div class="code-display" id="link-code-value">${child.linkCode ? escapeHtml(showCode(child.linkCode)) : '----'}</div>
           <button class="primary-btn" id="generate-code-btn" style="width:100%;">${child.linkCode ? 'Make a new code' : 'Make a code'}</button>
-          <p class="field-hint" style="margin:0;">A new code turns off the old one. A device linked with the old code will stop working.</p>
+          <p class="field-hint" style="margin:0;">A new code turns off the old one, and signs out any device that used it.</p>
           <button class="link-btn" id="close-link-code-btn">Close</button>
         </div>
       </div>
@@ -3686,30 +3889,122 @@
       const btn = document.getElementById('generate-code-btn');
       btn.disabled = true;
       const code = await generateLinkCode(child.id);
-      document.getElementById('link-code-value').textContent = code;
+      document.getElementById('link-code-value').textContent = showCode(code);
       btn.textContent = 'Make a new code';
       btn.disabled = false;
+    });
+  }
+
+  // A kid's own device sends us their ticks and check-ins, so before linking
+  // one we make sure the grown-up's email is real and theirs.
+  function openConfirmEmail(note) {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `
+      <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-sheet center">
+          ${iconChip('shield-check', 'xl', 'teal')}
+          <h2>Confirm your email first</h2>
+          <p>We sent a link to ${escapeHtml(currentUser.email)}. Tap it, then come back. It proves a grown-up is linking the device.</p>
+          ${note ? `<p role="status"><strong>${escapeHtml(note)}</strong></p>` : ''}
+          <button class="primary-btn" id="confirmed-btn" style="width:100%;">I've tapped it</button>
+          <button class="link-btn" id="resend-btn">Send it again</button>
+          <button class="link-btn" id="close-confirm-btn">Close</button>
+        </div>
+      </div>`;
+    document.getElementById('close-confirm-btn').addEventListener('click', closeModal);
+    document.getElementById('confirmed-btn').addEventListener('click', async () => {
+      await currentUser.reload().catch(() => {});
+      if (!currentUser.emailVerified) { openConfirmEmail("Not confirmed yet. Check your spam folder too."); return; }
+      await currentUser.getIdToken(true).catch(() => {});
+      openLinkCodeModal();
+    });
+    document.getElementById('resend-btn').addEventListener('click', async () => {
+      const sent = await sendEmailVerification(currentUser).then(() => true, () => false);
+      openConfirmEmail(sent ? 'Sent. It can take a minute.' : 'Too many tries. Wait a few minutes.');
     });
   }
 
   // openLinkCodeModal and openEditKidModal are called directly from the
   // grouped Parent Menu (see openParentMenu).
 
-  function openUpgradeModal(reason) {
+  // The Premium screen. Prices and trial length always come from the store,
+  // so what a parent reads is exactly what Apple or Google will charge.
+  const PREMIUM_POINTS = [
+    ['star', 'sun', 'Bonus feats, levels and games', 'More reasons to come back tomorrow'],
+    ['users-three', 'cobalt', 'Every kid in the family', 'Each with their own missions and code'],
+    ['chart-bar', 'teal', 'Progress reports', 'A PDF for the teacher, OT or paediatrician'],
+    ['calendar-blank', 'pink', 'Plan ahead', 'Unlimited missions and your own calendar']
+  ];
+  async function openUpgradeModal(reason) {
+    if (!isParent()) return;
     const root = document.getElementById('modal-root');
     root.innerHTML = `
       <div class="modal-overlay" id="modal-overlay">
-        <div class="modal-sheet center">
-          ${iconChip('star', 'xl', 'sun')}
-          <h2>Premium</h2>
-          <p>${escapeHtml(reason || '')}</p>
-          <p class="field-hint" style="margin:0;">Payments aren't live yet. To preview Premium, use the test switch in the parent menu.</p>
-          <button class="primary-btn" id="close-upgrade-btn" style="width:100%;">Got it</button>
+        <div class="modal-sheet" id="premium-sheet">
+          <div class="sheet-head">${iconChip('star', 'lg', 'sun')}<div><h2>PowerUp Premium</h2><p>${escapeHtml(reason || 'Everything, for the whole family.')}</p></div></div>
+          <ul class="info-list">
+            ${PREMIUM_POINTS.map(([ic, col, title, sub]) => `<li>${iconChip(ic, 'sm', col)}<div><strong>${title}</strong><span class="txt">${sub}</span></div></li>`).join('')}
+          </ul>
+          <div id="premium-buy">${billing.available ? '<p role="status">Getting prices…</p>' : '<p>Premium opens when the iPhone and Android apps launch. Your free plan keeps working.</p>'}</div>
+          <button class="link-btn" id="close-upgrade-btn">${billing.available ? 'Keep the free plan' : 'Got it'}</button>
         </div>
       </div>
     `;
     document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
     document.getElementById('close-upgrade-btn').addEventListener('click', closeModal);
+    if (!billing.available) return;
+    const box = document.getElementById('premium-buy');
+    let plans = [];
+    try { plans = await billing.plans(); } catch (e) { console.error('Billing', e); }
+    if (!document.body.contains(box)) return; // closed while loading
+    if (!plans.length) {
+      box.innerHTML = "<p>Couldn't reach the store. Check your connection and try again.</p>";
+      return;
+    }
+    renderPlans(box, plans, plans[0].id, '');
+  }
+
+  function renderPlans(box, plans, chosenId, message) {
+    const plan = plans.find((p) => p.id === chosenId);
+    const store = platform === 'ios' ? 'App Store' : 'Google Play';
+    const per = plan.id === 'annual' ? 'year' : 'month';
+    box.innerHTML = `
+      <div class="plan-list" role="radiogroup" aria-label="Choose a plan">
+        ${plans.map((p) => `
+          <button type="button" class="plan-opt${p.id === chosenId ? ' selected' : ''}" role="radio" aria-checked="${p.id === chosenId}" data-plan="${p.id}">
+            <span><strong>${p.id === 'annual' ? 'Yearly' : 'Monthly'}</strong>${p.trialDays ? `<span class="txt">${p.trialDays} days free first</span>` : ''}</span>
+            <span class="plan-price"><strong>${escapeHtml(p.price)}</strong><span class="txt">a ${p.id === 'annual' ? 'year' : 'month'}${p.id === 'annual' && p.perMonth ? `, ${escapeHtml(p.perMonth)} a month` : ''}</span></span>
+          </button>`).join('')}
+      </div>
+      ${message ? `<p role="alert"><strong>${escapeHtml(message)}</strong></p>` : ''}
+      <button class="primary-btn go" id="buy-btn" style="width:100%;">${plan.trialDays ? `Start ${plan.trialDays} days free` : 'Get Premium'}</button>
+      <p class="field-hint" style="margin:8px 0 0;">${plan.trialDays ? `Free for ${plan.trialDays} days, then ${escapeHtml(plan.price)} a ${per}.` : `${escapeHtml(plan.price)} a ${per}.`} Renews automatically. Cancel any time in your ${store} settings.</p>
+      <div class="plan-links">
+        <button class="link-btn" id="restore-btn">Restore purchase</button>
+        <button class="link-btn" data-gate-page="terms.html">Terms</button>
+        <button class="link-btn" data-gate-page="privacy.html">Privacy</button>
+      </div>`;
+    box.querySelectorAll('.plan-opt').forEach((b) => b.addEventListener('click', () => renderPlans(box, plans, b.dataset.plan, '')));
+    box.querySelectorAll('[data-gate-page]').forEach((b) => b.addEventListener('click', () => parentalGate(() => openLink(b.dataset.gatePage))));
+    const finish = () => { storeSaysPremium = true; closeModal(); render(); showNudgeToast('Premium is on. Thank you!', 'star'); };
+    const again = (msg) => { if (document.body.contains(box)) renderPlans(box, plans, chosenId, msg); };
+    box.querySelector('#buy-btn').addEventListener('click', () => parentalGate(async () => {
+      box.querySelector('#buy-btn').disabled = true;
+      try {
+        const result = await billing.buy(plan);
+        if (result === 'active') finish();
+        else if (result === 'pending') again('Waiting for the store to approve it. Premium turns on by itself.');
+        else again('');
+      } catch (e) {
+        console.error('Billing', e);
+        again("That didn't go through. You haven't been charged.");
+      }
+    }));
+    box.querySelector('#restore-btn').addEventListener('click', async () => {
+      const found = await billing.restore().catch(() => null);
+      if (found) finish();
+      else again(found === false ? 'No Premium purchase found on this store account.' : "Couldn't reach the store. Try again.");
+    });
   }
 
   document.getElementById('upgrade-btn-1').addEventListener('click', () => openUpgradeModal('Premium adds bonus feats, celebrations, levels, games, more kids and progress reports.'));
@@ -4091,7 +4386,7 @@
       familyData_ = data;
     } catch (e) { /* family leaderboard is best-effort */ }
 
-    if (!child.globalOptIn) return;
+    if (!CONFIG.worldLeaderboard || !child.globalOptIn) return;
     try {
       const gref = doc(db, 'globalLeaderboard', globalLeaderboardDocId(familyRef.id, child.id));
       const gsnap = await getDoc(gref);
@@ -4147,7 +4442,7 @@
     const tabsHtml = `
       <div class="tab-row" role="tablist">
         <button class="ghost-btn${view === 'family' ? ' on' : ''}" id="lb-tab-family" role="tab" aria-selected="${view === 'family'}">${icon('users-three')}Family</button>
-        <button class="ghost-btn${view === 'global' ? ' on' : ''}" id="lb-tab-global" role="tab" aria-selected="${view === 'global'}">${icon('globe-hemisphere-west')}World</button>
+        <button class="ghost-btn${CONFIG.worldLeaderboard ? '' : ' hidden'}${view === 'global' ? ' on' : ''}" id="lb-tab-global" role="tab" aria-selected="${view === 'global'}">${icon('globe-hemisphere-west')}World</button>
       </div>
     `;
 
@@ -4212,6 +4507,7 @@
     `;
     document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
     document.getElementById('close-leaderboard-btn').addEventListener('click', closeModal);
+    if (!CONFIG.worldLeaderboard) root.querySelector('.tab-row').classList.add('hidden');
     document.getElementById('lb-tab-family').addEventListener('click', () => openLeaderboardModal('family'));
     document.getElementById('lb-tab-global').addEventListener('click', () => openLeaderboardModal('global'));
   }
@@ -4495,7 +4791,7 @@
       if (bubble.dataset.emoji !== ppState.targetEmoji) {
         // Wrong type: no score, but no penalty either — it just wobbles
         // in place to say "not this one" and stays put to try again.
-        if (navigator.vibrate) navigator.vibrate(10);
+        buzz(10);
         bubble.classList.remove('wrong-tap');
         void bubble.offsetWidth; // force reflow so the animation can restart on a repeat miss
         bubble.classList.add('wrong-tap');
@@ -4511,7 +4807,7 @@
       ppState.bubbleCount = Math.max(0, ppState.bubbleCount - 1);
       const scoreEl = document.getElementById('game-score');
       if (scoreEl) scoreEl.textContent = String(ppState.score);
-      if (navigator.vibrate) navigator.vibrate(bonus ? [20, 30, 20] : 20);
+      buzz(bonus ? [20, 30, 20] : 20);
       bubble.classList.add('popping');
       bubble.style.pointerEvents = 'none';
       setTimeout(removeDom, 140);
@@ -4668,7 +4964,7 @@
       return;
     }
     pmState.userIdx++;
-    if (navigator.vibrate) navigator.vibrate(15);
+    buzz(15);
     if (pmState.userIdx >= pmState.sequence.length) {
       pmState.accepting = false;
       const statusEl = document.getElementById('pattern-status');
@@ -4766,12 +5062,12 @@
 
   function skyFlap() {
     if (!ssState || !ssState.running || ssState.countdownActive) return;
-    if (ssState.flapsLeft <= 0) { if (navigator.vibrate) navigator.vibrate(5); return; }
+    if (ssState.flapsLeft <= 0) { buzz(5); return; }
     ssState.flapsLeft--;
     const flapsEl = document.getElementById('game-flaps');
     if (flapsEl) flapsEl.textContent = String(ssState.flapsLeft);
     ssState.velocity = SKY_FLAP_VELOCITY;
-    if (navigator.vibrate) navigator.vibrate(12);
+    buzz(12);
   }
 
   // "3, 2, 1, Go!" before gravity/input take effect each round. Each step
@@ -4792,7 +5088,7 @@
       if (!ssState) return; // round was closed/cancelled mid-countdown
       if (i < steps.length) {
         skyShowCountdownStep(area, steps[i]);
-        if (navigator.vibrate) navigator.vibrate(10);
+        buzz(10);
         i++;
         ssState.countdownTimeout = setTimeout(next, i === steps.length ? 450 : 550);
       } else {
@@ -4917,7 +5213,7 @@
       badgeEl.classList.add('pulse');
       ssState.levelPulseTimeout = setTimeout(() => { badgeEl.classList.remove('pulse'); }, 520);
     }
-    if (navigator.vibrate) navigator.vibrate([10, 40, 10, 40, 20]);
+    buzz([10, 40, 10, 40, 20]);
     playSkyLevelUp();
   }
 
@@ -5002,7 +5298,7 @@
     if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Play again'; }
     const descEl = document.getElementById('game-desc');
     if (descEl) descEl.textContent = `Nice flying! Level ${finalLevel}, ${finalScore} gap${finalScore === 1 ? '' : 's'} cleared.`;
-    if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
+    buzz([15, 30, 15]);
     await finishGameRound(finalScore, startedAt, 'Sky Hop', 'starSmash');
   }
 
@@ -5048,9 +5344,12 @@
             <div class="menu-group-label">Account</div>
             <button class="ghost-btn left" id="show-tips-btn">${icon('lightbulb')}Tips for helping your kid</button>
             <button class="ghost-btn left" id="enable-reminders-btn">${icon('bell')}Turn on reminders</button>
-            <a class="ghost-btn left" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;">${icon('shield-check')}Privacy policy</a>
-            <button class="ghost-btn left" id="dev-toggle-tier-btn">${icon('flask')}Test: switch Premium on/off</button>
-            <button class="ghost-btn left danger" id="sign-out-btn">${icon('sign-out')}Sign out</button>
+            ${billing.available ? `<button class="ghost-btn left" id="menu-premium-btn">${icon('star')}${isPremium() ? 'Manage Premium' : 'See Premium'}</button>` : ''}
+            <button class="ghost-btn left" id="menu-privacy-btn">${icon('shield-check')}Privacy policy</button>
+            <button class="ghost-btn left" id="menu-terms-btn">${icon('clipboard-text')}Terms</button>
+            <button class="ghost-btn left" id="menu-help-btn">${icon('question')}Get help</button>
+            <button class="ghost-btn left" id="sign-out-btn">${icon('sign-out')}Sign out</button>
+            <button class="ghost-btn left danger" id="delete-account-btn">${icon('trash')}Delete account</button>
           </div>
 
           <button class="link-btn" id="close-settings-btn">Close</button>
@@ -5068,22 +5367,233 @@
 
     document.getElementById('show-tips-btn').addEventListener('click', () => { closeModal(); openOnboardingTipsModal(); });
     document.getElementById('enable-reminders-btn').addEventListener('click', async () => {
-      if (!window.Notification) { alert("This browser can't show notifications."); return; }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') showNudgeToast('Reminders are on.', 'bell');
-      else if (perm === 'denied') alert("Notifications are blocked. You'll still see reminders while the app is open.");
+      const answer = await askForReminders();
+      if (answer === 'granted') showNudgeToast('Reminders are on. Mission reminders go to your kid\'s device.', 'bell');
+      else if (answer === 'unsupported') alert("This browser can't show notifications.");
+      else alert('Reminders are blocked. You can turn them on for PowerUp Kids in your phone settings.');
     });
-    document.getElementById('dev-toggle-tier-btn').addEventListener('click', async () => {
-      if (!isParent()) return;
-      familyData.tier = familyData.tier === 'premium' ? 'free' : 'premium';
-      await saveFamily();
-      closeModal();
+    document.getElementById('menu-privacy-btn').addEventListener('click', () => parentalGate(() => openLink('privacy.html')));
+    document.getElementById('menu-terms-btn').addEventListener('click', () => parentalGate(() => openLink('terms.html')));
+    document.getElementById('menu-help-btn').addEventListener('click', () => parentalGate(() => { location.href = `mailto:${CONFIG.supportEmail}?subject=PowerUp%20Kids%20help`; }));
+    document.getElementById('delete-account-btn').addEventListener('click', openDeleteAccount);
+    const premiumBtn = document.getElementById('menu-premium-btn');
+    if (premiumBtn) premiumBtn.addEventListener('click', () => {
+      if (isPremium()) parentalGate(() => billing.manage().catch(() => {}));
+      else openUpgradeModal();
     });
     document.getElementById('sign-out-btn').addEventListener('click', async () => {
       closeModal();
       await signOut(auth);
     });
   }
+
+  // ---------------------------------------------------------------------
+  // Deleting. "Delete" means gone from our database, not hidden: Apple,
+  // Google and children's privacy law all require it, and the privacy policy
+  // promises it.
+  // ---------------------------------------------------------------------
+  async function eraseChild(childId) {
+    const fam = familyRef.id;
+    const code = familyData.children[childId] && familyData.children[childId].linkCode;
+    const devices = await getDocs(query(collection(db, 'linkedDevices'), where('familyId', '==', fam)));
+    await Promise.all(devices.docs.filter((d) => d.data().childId === childId).map((d) => deleteDoc(d.ref)));
+    if (code) await deleteDoc(doc(db, 'linkCodes', code)).catch(() => {});
+    await deleteDoc(doc(db, 'families', fam, 'childLogs', childId));
+    await deleteDoc(doc(db, 'families', fam, 'leaderboard', childId));
+    await removeFromGlobalLeaderboard(childId);
+  }
+
+  async function removeKid(childId) {
+    if (!isParent()) return;
+    const child = familyData.children[childId];
+    if (!confirm(`Remove ${child.name} and everything they've done here? This can't be undone.`)) return;
+    if (!navigator.onLine) { alert('You need a connection to do this.'); return; }
+    try {
+      await eraseChild(childId);
+      delete familyData.children[childId];
+      const wasLast = !Object.keys(familyData.children).length;
+      if (wasLast) {
+        const fresh = defaultChild('My Kid');
+        familyData.children[fresh.id] = fresh;
+        familyData.setupPending = true;
+      }
+      const next = Object.keys(familyData.children)[0];
+      familyData.activeChildId = next;
+      expandedChildId = null;
+      await saveFamily();
+      closeModal();
+      setActiveChild(next, { persist: false });
+      if (wasLast) openSetup();
+    } catch (e) {
+      console.error('Remove kid', e);
+      alert("That didn't finish. Check your connection and try again.");
+    }
+  }
+
+  function openDeleteAccount() {
+    if (!isParent()) return;
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `
+      <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-sheet">
+          <h2>Delete your account</h2>
+          <p>This erases your account, every kid's missions and history, and signs out their devices. It can't be undone.</p>
+          <p>${isNative ? 'If you have Premium, cancel it in your store settings too. Deleting the account does not stop the store charging you.' : ''}</p>
+          <div class="auth-error" id="delete-error" role="alert"></div>
+          <label class="field-label" for="delete-password">Your password</label>
+          <input class="field-input" id="delete-password" type="password" autocomplete="current-password">
+          <button class="ghost-btn danger" id="delete-confirm-btn" style="width:100%;">${icon('trash')}Delete everything</button>
+          <button class="link-btn" id="delete-cancel-btn">Keep my account</button>
+        </div>
+      </div>`;
+    const errEl = document.getElementById('delete-error');
+    const say = (msg) => { errEl.textContent = msg; errEl.classList.add('show'); };
+    document.getElementById('delete-cancel-btn').addEventListener('click', closeModal);
+    document.getElementById('delete-confirm-btn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const password = document.getElementById('delete-password').value;
+      if (!password) { say('Enter your password to confirm.'); return; }
+      btn.disabled = true;
+      try {
+        await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, password));
+      } catch (err) {
+        btn.disabled = false;
+        say(String(err.code).includes('network') ? 'You need a connection to do this.' : "That password didn't match.");
+        return;
+      }
+      try {
+        for (const id of Object.keys(familyData.children || {})) await eraseChild(id);
+        if (unsubFamily) { unsubFamily(); unsubFamily = null; }
+        await deleteDoc(familyRef);
+        await deleteUser(currentUser);
+        closeModal();
+        showAuthError('Your account and everything in it has been deleted.');
+      } catch (err) {
+        console.error('Delete account', err);
+        btn.disabled = false;
+        say("That didn't finish. Check your connection and try again.");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // First-run setup: the kid's name and icon, then a starter routine. Ends
+  // with a real list on screen, inside a minute.
+  // ---------------------------------------------------------------------
+  function openSetup() {
+    const root = document.getElementById('modal-root');
+    const childId = familyData ? familyData.activeChildId : null;
+    let name = '';
+    let chosenIcon = STARTER_EMOJI[0];
+    let picked = ['morning'];
+    const sheet = (html) => { root.innerHTML = `<div class="modal-overlay centered" id="modal-overlay"><div class="modal-sheet">${html}</div></div>`; };
+
+    function stepName() {
+      sheet(`
+        <h2>Who's this for?</h2>
+        <p>A first name or nickname is plenty. Let them pick the icon.</p>
+        <label class="field-label" for="setup-name">Your kid's name</label>
+        <input class="field-input" id="setup-name" maxlength="20" autocomplete="off" placeholder="First name or nickname" value="${escapeAttr(name)}">
+        <div class="emoji-grid" id="setup-icons"></div>
+        <button class="primary-btn" id="setup-next" style="width:100%;">Next</button>`);
+      const grid = document.getElementById('setup-icons');
+      STARTER_EMOJI.forEach((e) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emoji-opt' + (e === chosenIcon ? ' selected' : '');
+        b.setAttribute('aria-label', e);
+        b.innerHTML = iconChip(e);
+        b.addEventListener('click', () => {
+          chosenIcon = e;
+          grid.querySelectorAll('.emoji-opt').forEach((x) => x.classList.remove('selected'));
+          b.classList.add('selected');
+        });
+        grid.appendChild(b);
+      });
+      document.getElementById('setup-next').addEventListener('click', () => {
+        name = document.getElementById('setup-name').value.trim() || 'My Kid';
+        stepRoutine();
+      });
+    }
+
+    function stepRoutine() {
+      sheet(`
+        <h2>Which part of the day is hardest?</h2>
+        <p>Pick one or two to start. You can change every step later.</p>
+        <div class="theme-grid" id="setup-routines" style="grid-template-columns:1fr;">
+          ${ROUTINES.map((x) => `<button type="button" class="theme-opt${picked.includes(x.id) ? ' selected' : ''}" aria-pressed="${picked.includes(x.id)}" data-id="${x.id}" style="flex-direction:row; justify-content:flex-start; text-align:left;">${iconChip(x.icon)}<span>${x.label}<span class="txt">${x.hint}</span></span></button>`).join('')}
+        </div>
+        <button class="primary-btn go" id="setup-done" style="width:100%;">Build the list</button>
+        <button class="link-btn" id="setup-back">Back</button>`);
+      root.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.dataset.id;
+        if (picked.includes(id)) { if (picked.length > 1) picked = picked.filter((x) => x !== id); }
+        else picked = [...picked, id].slice(-2);
+        root.querySelectorAll('[data-id]').forEach((x) => {
+          const on = picked.includes(x.dataset.id);
+          x.classList.toggle('selected', on);
+          x.setAttribute('aria-pressed', on);
+        });
+      }));
+      document.getElementById('setup-back').addEventListener('click', stepName);
+      document.getElementById('setup-done').addEventListener('click', async () => {
+        const child = familyData.children[childId || familyData.activeChildId];
+        child.name = name;
+        child.emoji = chosenIcon;
+        child.tasks = buildTasks(picked, makeId);
+        delete familyData.setupPending;
+        await saveFamily();
+        render();
+        stepReady(child);
+      });
+    }
+
+    function stepReady(child) {
+      sheet(`
+        <div class="sheet-head">${iconChip('check-fat', 'lg', 'go')}<div><h2>${escapeHtml(child.name)}'s list is ready</h2><p>${child.tasks.length} missions, starting ${formatTime(child.tasks[0].time)}.</p></div></div>
+        <ul class="info-list">
+          <li>${iconChip('hand-heart', 'sm', 'pink')}<div><strong>Sharing your phone?</strong><span class="txt">Tap "Hand to kid" under the list. They can tick things off but not change anything.</span></div></li>
+          <li>${iconChip('device-mobile', 'sm', 'cobalt')}<div><strong>They have their own device?</strong><span class="txt">Get a sign-in code from the parent menu.</span></div></li>
+        </ul>
+        <button class="primary-btn" id="setup-finish" style="width:100%;">Show me</button>`);
+      document.getElementById('setup-finish').addEventListener('click', () => {
+        closeModal();
+        document.getElementById('kid-detail-block').scrollIntoView({ block: 'start' });
+        if (billing.available && !isPremium()) openUpgradeModal('Try everything free, then decide.');
+      });
+    }
+    stepName();
+  }
+
+  // ---------------------------------------------------------------------
+  // Phone odds and ends
+  // ---------------------------------------------------------------------
+  let reminderCardDone = false;
+  async function renderReminderCard() {
+    const card = document.getElementById('reminder-card');
+    const show = isNative && sessionRole === 'kid' && !reminderCardDone && !(await remindersAllowed().catch(() => true));
+    card.classList.toggle('hidden', !show);
+  }
+  document.getElementById('reminder-card-btn').addEventListener('click', async () => {
+    await askForReminders().catch(() => {});
+    reminderCardDone = true;
+    renderReminderCard();
+    updateReminders();
+  });
+  document.getElementById('reminder-card-no').addEventListener('click', () => { reminderCardDone = true; renderReminderCard(); });
+
+  // Android's back button closes what's open before it leaves the app.
+  onBackButton(() => {
+    const gate = document.getElementById('gate-overlay');
+    if (gate) { gate.remove(); return true; }
+    if (familyData && familyData.setupPending) return false;
+    if (document.getElementById('modal-overlay')) { closeModal(); return true; }
+    if (!els.builderScreen.classList.contains('hidden')) { closeBuilder(); return true; }
+    if (!document.getElementById('report-screen').classList.contains('hidden')) { closeReport(); return true; }
+    return false;
+  });
+  // Coming back the next morning should show today, not yesterday.
+  onResume(() => { if (familyData) { render(); runPeriodicChecks(); } });
 
   // ---------------------------------------------------------------------
   // Parent Games — a couple of minutes just for the parent. Deliberately
@@ -5615,10 +6125,8 @@
   function sendNudge(text, iconName) {
     showNudgeToast(text, iconName);
     playTaskChime();
-    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
-    if (window.Notification && Notification.permission === 'granted') {
-      try { new Notification('PowerUp Kids', { body: text }); } catch (e) { /* ignore */ }
-    }
+    buzz([20, 40, 20]);
+    notifyNow(text);
   }
 
   // ---------------------------------------------------------------------
@@ -5663,7 +6171,7 @@
     }
 
     playGentleCue();
-    if (navigator.vibrate) navigator.vibrate([35, 70, 35]); // a soft double-tap — noticeably gentler than the sharper task nudge above
+    buzz([35, 70, 35]); // a soft double-tap — noticeably gentler than the sharper task nudge above
 
     document.getElementById('transition-cue-close').addEventListener('click', hideTransitionCue);
     transitionCueAutoHideTimer = setTimeout(hideTransitionCue, durationSeconds * 1000 + 3000);

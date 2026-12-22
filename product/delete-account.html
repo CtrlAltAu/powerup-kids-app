@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delete your account — PowerUp Kids</title>
+<style>
+  :root {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f8; --border: #dbe1ee;
+    --text: #161b2c; --text-dim: #5b6478; --accent: #4658d9; --accent-soft: #e7eafc;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0f1a; --surface: #131826; --surface-2: #1a2136; --border: #2a3350;
+      --text: #eef1fa; --text-dim: #97a1bd; --accent: #8ea1ff; --accent-soft: rgba(142,161,255,0.14);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0f1a; --surface: #131826; --surface-2: #1a2136; --border: #2a3350;
+    --text: #eef1fa; --text-dim: #97a1bd; --accent: #8ea1ff; --accent-soft: rgba(142,161,255,0.14);
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light dark; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body);
+    line-height: 1.65; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 700px; margin: 0 auto; padding: 56px 24px 96px; }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+  }
+  h1 {
+    font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 5vw, 38px);
+    line-height: 1.15; margin: 0 0 10px; text-wrap: balance;
+  }
+  .updated { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); margin: 0 0 40px; }
+  h2 {
+    font-family: var(--font-display); font-weight: 600; font-size: 21px; margin: 44px 0 14px;
+    padding-top: 4px; border-top: 1px solid var(--border); padding-top: 20px;
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  p { margin: 0 0 16px; max-width: 64ch; }
+  ul { margin: 0 0 16px; padding-left: 22px; max-width: 62ch; }
+  li { margin-bottom: 8px; }
+  a { color: var(--accent); }
+  .callout {
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px;
+    padding: 16px 20px; margin: 20px 0; font-size: 14.5px;
+  }
+  .callout p { margin: 0; max-width: none; }
+  .plain-summary {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; margin: 0 0 40px;
+  }
+  .plain-summary h3 {
+    font-family: var(--font-display); font-size: 16px; margin: 0 0 12px; font-weight: 600;
+  }
+  .plain-summary ul { margin: 0; padding-left: 20px; }
+  .plain-summary li { font-size: 14.5px; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-family: var(--font-mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+  footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Delete your PowerUp Kids account</h1>
+
+  <h2>In the app</h2>
+  <ol>
+    <li>Sign in as the parent.</li>
+    <li>Tap the gear to open the parent menu.</li>
+    <li>Tap <strong>Delete account</strong> and enter your password.</li>
+  </ol>
+  <p>It happens straight away and can't be undone. To remove just one child, open <strong>Edit profile</strong> for that child and tap <strong>Remove</strong>.</p>
+
+  <h2>If you can't get in</h2>
+  <p>Email <a href="mailto:hello@powerupkids.app?subject=Delete%20my%20account">hello@powerupkids.app</a> from the address you signed up with. We'll confirm it's you and delete the account within 30 days.</p>
+
+  <h2>What's deleted</h2>
+  <ul>
+    <li>Your email address and sign-in</li>
+    <li>Every child's name, routine, history, check-ins, points and scores</li>
+    <li>Kid sign-in codes and linked devices</li>
+  </ul>
+  <p>We keep subscription records for as long as tax and consumer law require. They don't include anything about your child.</p>
+
+  <h2>Cancel Premium too</h2>
+  <p>Deleting your account doesn't stop Apple or Google charging you. Cancel in your <a href="https://apps.apple.com/account/subscriptions">App Store</a> or <a href="https://play.google.com/store/account/subscriptions">Google Play</a> settings.</p>
+
+  <footer>PowerUp Kids · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a></footer>
+</div>
+</body>
+</html>

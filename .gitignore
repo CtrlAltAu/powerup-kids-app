@@ -1,5 +1,4 @@
 node_modules/
-package-lock.json
 *.log
 
 # Test-only artifacts (generated during testing, always deleted before
@@ -7,3 +6,14 @@ package-lock.json
 product/firebase-stub.mjs
 product/app.test.html
 product/test-batch*.mjs
+
+# Built from product/ by `npm run build`; the phone apps are made from it
+www/
+test/.site/
+
+# Signing keys. Never commit these.
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
