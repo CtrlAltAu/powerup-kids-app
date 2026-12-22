@@ -33,7 +33,7 @@ A gamified daily routine app for kids who need help with timetables and planning
 - `npm run preflight` must pass before any store submission.
 
 ## Testing
-Node 24. `npm test` (logic), `npm run test:rules` (database rules, needs Java 21), `npm run test:app` (the whole app in a browser with stand-ins for Google and the stores; set `SHOTS=folder` for screenshots). GitHub runs all three and builds both phone apps on every push.
+Node 24. `npm test` (logic), `npm run test:rules` (database rules, needs Java 25), `npm run test:app` (the whole app in a browser with stand-ins for Google and the stores; set `SHOTS=folder` for screenshots). GitHub runs all three and builds both phone apps on every push.
 
 ## Session end
 Update `STATUS.md` before finishing.
