@@ -10,6 +10,7 @@ _Last updated: 2026-12-30 by Claude_
 - Devices linked during the beta keep working after the rules deploy, until a new code is made for that kid.
 
 ## Next
+0. Pre-launch review (30 Dec) is in the plan doc under "Before the stores: full review": 14 items. Small ones waiting on Tim's go-ahead: kid-first parent home, neutral cheers outside Australia, a daily welcome with the streak, hold the new-icon sheet until the list is done, own bests on the leaderboard. Needs his call: daily check-in as a parent's choice, mission timers, parent notifications.
 1. Tim: `firebase deploy --only firestore:rules`, then hosting, then the five console settings. See `docs/LAUNCH.md` step 1.
 2. Tim: Apple and Google accounts (step 2).
 3. RevenueCat keys, webhook, store products (steps 3 to 5).
