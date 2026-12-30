@@ -9,8 +9,7 @@ product/test-batch*.mjs
 
 # Built from product/ by `npm run build`; the phone apps are made from it
 www/
-test/.site/
-test/.site-e2e/
+test/.site-*/
 *-debug.log
 
 # Signing keys. Never commit these.
@@ -19,3 +18,4 @@ test/.site-e2e/
 *.p8
 *.p12
 *.mobileprovision
+scratch/

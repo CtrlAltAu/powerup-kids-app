@@ -2,37 +2,12 @@
 // app stores (test/fakes). Run: npm run test:app
 // Set SHOTS=folder to save screenshots.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { cp, mkdir, readFile, rm } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
-import { build } from 'esbuild';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { startSite } from './site.mjs';
 
-const site = resolve('test/.site');
-await rm(site, { recursive: true, force: true });
-await cp('product', site, { recursive: true });
-const fake = (f) => resolve('test/fakes', f);
-const native = Object.fromEntries(['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/haptics',
-  '@capacitor/local-notifications', '@capacitor/share', '@capacitor/splash-screen', '@revenuecat/purchases-capacitor'].map((m) => [m, fake('native.js')]));
-await build({
-  entryPoints: { app: 'src/vendor.js' }, outdir: join(site, 'vendor'), bundle: true, splitting: true, format: 'esm',
-  external: ['html2canvas', 'dompurify', 'canvg'], logLevel: 'error',
-  alias: { 'firebase/app': fake('firebase.js'), 'firebase/auth': fake('firebase.js'), 'firebase/firestore': fake('firebase.js'), ...native },
-  plugins: [{ name: 'keys', setup(b) {
-    b.onLoad({ filter: /src[\\/]config\.js$/ }, async ({ path }) => ({
-      contents: (await readFile(path, 'utf8')).replace("ios: '', android: ''", "ios: 'appl_test', android: 'goog_test'"), loader: 'js' }));
-  } }]
-});
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const server = createServer(async (req, res) => {
-  try {
-    const path = new URL(req.url, 'http://x').pathname;
-    const file = join(site, path === '/' ? 'index.html' : path);
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': types[extname(file)] || 'text/plain' }).end(body);
-  } catch { res.writeHead(404).end(); }
-}).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+const { base, stop } = await startSite('fake');
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const shots = process.env.SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
@@ -327,7 +302,7 @@ await scenario('a day with nothing on says so', '?free', async (page) => {
   await page.click('#setup-done');
   await page.click('#setup-finish');
   await page.waitForSelector('text=Nothing on the list today');
-  assert.equal(await page.locator('.task-card[role="button"]').count(), 0);
+  assert.equal(await page.locator('.task-hit').count(), 0);
 }, '2027-02-06T09:00:00');
 
 await scenario('removing a ticked mission still lets the day finish', '?free', async (page) => {
@@ -345,6 +320,5 @@ await scenario('removing a ticked mission still lets the day finish', '?free', a
 });
 
 await browser.close();
-server.close();
-await rm(site, { recursive: true, force: true });
+await stop();
 console.log(`${passed} passed${process.exitCode ? ', with failures' : ''}`);

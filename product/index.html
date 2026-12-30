@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PowerUp Kids">
@@ -47,7 +47,7 @@
     --cloud: #EEF4FB;        /* inset areas, empty slots */
     --line: #D3DDEA;         /* quiet dividers */
 
-    --cobalt: #2F6BFF;  --cobalt-tint: #E2EBFF;  --cobalt-text: #1B46C0;
+    --cobalt: #2C66F5;  --cobalt-tint: #E2EBFF;  --cobalt-text: #1B46C0;
     --go: #139A57;      --go-tint: #DCF5E8;      --go-text: #0D7442;
     --sun: #FFC633;     --sun-tint: #FFF2C7;     --sun-text: #8A5A00;
     --tomato: #F0483C;  --tomato-tint: #FFE2DE;  --tomato-text: #B42A20;
@@ -97,6 +97,7 @@
     -webkit-font-smoothing: antialiased;
   }
   .app-container { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: var(--sp-3); position: relative; }
+  @media (min-width: 768px) { .app-container { max-width: 640px; } }
   .hidden { display: none !important; }
   body.kid-mode .parent-only { display: none !important; }
   body:not(.kid-mode) .kid-only { display: none !important; }
@@ -290,6 +291,10 @@
     background: var(--paper); border-radius: var(--r-tile); padding: 10px 12px 10px 10px;
     display: flex; align-items: center; gap: var(--sp-3); position: relative; text-align: left; width: 100%;
   }
+  /* The whole card is one big button. The help button sits above it. */
+  .task-hit { position: absolute; inset: 0; width: 100%; background: none; border: none; border-radius: inherit; cursor: pointer; padding: 0; }
+  .task-hit:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  .task-card .help-btn { position: relative; z-index: 1; }
   .task-card.completed { background: var(--go-tint); }
   .task-card.completed .task-title { color: var(--go-text); }
   .task-card.current-task { background: var(--sun-tint); }
@@ -403,7 +408,7 @@
   }
   .modal-sheet .builder-row { box-shadow: none; border: 2px solid var(--line); }
   .builder-row-main { flex: 1; min-width: 0; }
-  .builder-row input.field-input, .builder-row select.field-input { margin-bottom: var(--sp-2); font-size: 15px; padding: 9px 10px; }
+  .builder-row input.field-input, .builder-row select.field-input { margin-bottom: var(--sp-2); font-size: 16px; padding: 9px 10px; }
   .builder-row-fields { display: grid; grid-template-columns: 1fr 136px; gap: var(--sp-2); }
   .builder-row-fields.full { grid-template-columns: 1fr; }
   .builder-row-extras { display: flex; gap: var(--sp-2); align-items: flex-start; }
@@ -486,6 +491,7 @@
   .modal-overlay.centered { align-items: center; padding: var(--sp-4); }
   .modal-overlay.centered .modal-sheet { border-bottom: var(--bw) solid var(--ink); border-radius: var(--r-sheet); max-height: 92vh; box-shadow: 0 6px 0 var(--ink); animation-name: popIn; }
   @keyframes popIn { from { transform: scale(0.94); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+  .modal-sheet:focus { outline: none; }
   .modal-sheet h2 { font-size: var(--fs-xl); margin: 0; }
   .modal-sheet p { font-size: var(--fs-md); color: var(--ink-soft); margin: 0; }
   .modal-sheet.center { align-items: center; text-align: center; }
@@ -986,7 +992,7 @@
     createUserWithEmailAndPassword, signInWithEmailAndPassword, signInAnonymously, onAuthStateChanged,
     signOut, sendPasswordResetEmail, sendEmailVerification, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-    doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
+    doc, getDoc, setDoc, writeBatch, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
     isNative, platform, buzz, remindersAllowed, askForReminders, syncReminders, clearReminders, notifyNow,
     openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing,
     ROUTINES, buildTasks, DAY_CHOICES, tasksOn
@@ -2505,11 +2511,11 @@
         row.innerHTML = `
           <div class="builder-row-main">
             <div class="builder-row-fields">
-              <input class="field-input" data-field="title" placeholder="e.g. Meds / vitamins" value="${escapeAttr(m.title)}">
-              <input class="field-input" data-field="time" type="time" value="${escapeAttr(m.time || '')}">
+              <input class="field-input" data-field="title" aria-label="Name" placeholder="e.g. Meds / vitamins" value="${escapeAttr(m.title)}">
+              <input class="field-input" data-field="time" aria-label="Time" type="time" value="${escapeAttr(m.time || '')}">
             </div>
             <div class="builder-row-fields full">
-              <input class="field-input" data-field="note" placeholder="Short note (optional)" value="${escapeAttr(m.note || '')}">
+              <input class="field-input" data-field="note" aria-label="Short note" placeholder="Short note (optional)" value="${escapeAttr(m.note || '')}">
             </div>
           </div>
           <button class="row-remove" data-idx="${idx}" aria-label="Remove">${icon('x')}</button>
@@ -2661,11 +2667,11 @@
         row.innerHTML = `
           <div class="builder-row-main">
             <div class="builder-row-fields">
-              <input class="field-input" data-field="title" placeholder="e.g. Dentist reminder" value="${escapeAttr(m.title)}">
-              <input class="field-input" data-field="time" type="time" value="${escapeAttr(m.time || '')}">
+              <input class="field-input" data-field="title" aria-label="Name" placeholder="e.g. Dentist reminder" value="${escapeAttr(m.title)}">
+              <input class="field-input" data-field="time" aria-label="Time" type="time" value="${escapeAttr(m.time || '')}">
             </div>
             <div class="builder-row-fields full">
-              <input class="field-input" data-field="note" placeholder="Short note (optional)" value="${escapeAttr(m.note || '')}">
+              <input class="field-input" data-field="note" aria-label="Short note" placeholder="Short note (optional)" value="${escapeAttr(m.note || '')}">
             </div>
           </div>
           <button class="row-remove" data-idx="${idx}" aria-label="Remove">${icon('x')}</button>
@@ -2722,10 +2728,8 @@
       const card = document.createElement('div');
       card.className = 'task-card' + (done ? ' completed' : '') + (needsHelp ? ' needs-help' : '') + (done && task.id !== justCompletedTaskId ? ' settled' : '');
       card.dataset.taskId = task.id;
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('aria-pressed', done ? 'true' : 'false');
       card.innerHTML = `
+        <button type="button" class="task-hit" aria-pressed="${done}" aria-label="${escapeAttr(task.title)}${task.time ? `, ${formatTime(task.time)}` : ''}"></button>
         ${iconChip(task.emoji, 'lg')}
         <div class="task-info">
           <div class="task-meta">${task.time ? `<span class="time-tag">${formatTime(task.time)}</span>` : ''}<span class="now-pill">Now</span></div>
@@ -2737,10 +2741,6 @@
         <div class="check-circle" aria-hidden="true">${icon('check-fat')}</div>
       `;
       card.addEventListener('click', (evt) => toggleTask(task.id, evt));
-      card.addEventListener('keydown', (evt) => {
-        if (evt.target !== card) return;
-        if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); toggleTask(task.id, evt); }
-      });
       const helpBtn = card.querySelector('.help-btn');
       if (helpBtn) {
         helpBtn.addEventListener('click', (evt) => { evt.stopPropagation(); toggleHelpRequest(task.id); });
@@ -3085,11 +3085,11 @@
         row.innerHTML = `
           <div class="builder-row-main">
             <div class="builder-row-fields">
-              <input class="field-input" data-field="title" placeholder="Mission name" value="${escapeAttr(item.title)}">
-              <input class="field-input" data-field="time" type="time" value="${escapeAttr(item.time)}">
+              <input class="field-input" data-field="title" aria-label="Name" placeholder="Mission name" value="${escapeAttr(item.title)}">
+              <input class="field-input" data-field="time" aria-label="Time" type="time" value="${escapeAttr(item.time)}">
             </div>
             <div class="builder-row-fields full">
-              <input class="field-input" data-field="desc" placeholder="Short note (optional)" value="${escapeAttr(item.desc || '')}">
+              <input class="field-input" data-field="desc" aria-label="Short note" placeholder="Short note (optional)" value="${escapeAttr(item.desc || '')}">
             </div>
             <div class="builder-row-extras">
               <select class="field-input" data-field="days" aria-label="Which days">
@@ -3103,7 +3103,7 @@
       } else {
         row.innerHTML = `
           <div class="builder-row-main" style="display:flex; align-items:center; gap:10px;">
-            <input class="field-input" data-field="name" placeholder="Feat name" value="${escapeAttr(item.name)}" style="margin-bottom:0; flex:1;">
+            <input class="field-input" data-field="name" aria-label="Name" placeholder="Feat name" value="${escapeAttr(item.name)}" style="margin-bottom:0; flex:1;">
             <button type="button" class="ghost-btn icon-pick-btn" style="width:auto; flex-shrink:0; padding:6px;" aria-label="Change icon">${iconChip(iconVal, 'sm')}</button>
           </div>
           <button class="row-remove" data-idx="${idx}" aria-label="Remove" style="align-self:center;">${icon('x')}</button>
@@ -3887,12 +3887,17 @@
     const child = familyData.children[childId];
     const oldCode = child.linkCode;
     const newCode = makeLinkCode();
+    // All three changes land together. A device on the old code is cut off
+    // the moment the family record changes, so the old code must already be
+    // gone by then.
+    const oldRef = oldCode ? doc(db, 'linkCodes', oldCode) : null;
+    const oldExists = oldRef ? (await getDoc(oldRef)).exists() : false;
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'linkCodes', newCode), { familyId: familyRef.id, childId, createdAt: todayKey() });
+    if (oldExists) batch.delete(oldRef);
+    batch.set(familyRef, { ...familyData, children: { ...familyData.children, [childId]: { ...child, linkCode: newCode } } });
+    await batch.commit();
     child.linkCode = newCode;
-    await saveFamily();
-    await setDoc(doc(db, 'linkCodes', newCode), { familyId: familyRef.id, childId, createdAt: todayKey() });
-    if (oldCode) {
-      try { await deleteDoc(doc(db, 'linkCodes', oldCode)); } catch (e) { /* fine if it's already gone */ }
-    }
     return newCode;
   }
 
@@ -3917,8 +3922,17 @@
     document.getElementById('close-link-code-btn').addEventListener('click', closeModal);
     document.getElementById('generate-code-btn').addEventListener('click', async () => {
       const btn = document.getElementById('generate-code-btn');
+      if (!navigator.onLine) { alert('You need a connection to make a code.'); return; }
       btn.disabled = true;
-      const code = await generateLinkCode(child.id);
+      let code;
+      try {
+        code = await generateLinkCode(child.id);
+      } catch (e) {
+        console.error('New code', e);
+        btn.disabled = false;
+        alert("Couldn't make a code. Check your connection and try again.");
+        return;
+      }
       document.getElementById('link-code-value').textContent = showCode(code);
       btn.textContent = 'Make a new code';
       btn.disabled = false;
@@ -4039,6 +4053,21 @@
 
   document.getElementById('upgrade-btn-1').addEventListener('click', () => openUpgradeModal('Premium adds bonus feats, celebrations, levels, games, more kids and progress reports.'));
   document.getElementById('upgrade-btn-2').addEventListener('click', () => openUpgradeModal('Bonus feats and celebrations come with Premium.'));
+
+  // While a sheet is open, everything behind it is switched off for keyboards
+  // and screen readers, and focus moves into the sheet.
+  function syncModalFocus() {
+    const gate = document.getElementById('gate-overlay');
+    const sheet = (gate || document.getElementById('modal-root')).querySelector('.modal-sheet');
+    document.querySelector('.app-container').inert = !!sheet;
+    document.getElementById('modal-root').inert = !!gate;
+    if (sheet && !sheet.contains(document.activeElement)) {
+      sheet.setAttribute('tabindex', '-1');
+      sheet.focus({ preventScroll: true });
+    }
+  }
+  new MutationObserver(syncModalFocus).observe(document.getElementById('modal-root'), { childList: true });
+  new MutationObserver(syncModalFocus).observe(document.body, { childList: true });
 
   function closeModal() {
     stopAllGames();

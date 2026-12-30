@@ -2,37 +2,15 @@
 // against the local Firebase emulators, with a parent and a kid on two
 // separate "devices". Run: npm run test:e2e (needs Java 25).
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { cp, readFile, rm, writeFile } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
-import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { startSite } from './site.mjs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, collectionGroup, deleteField, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 const PROJECT = 'demo-powerup';
 const AUTH = `http://127.0.0.1:9099`;
-const site = resolve('test/.site-e2e');
-await rm(site, { recursive: true, force: true });
-await cp('product', site, { recursive: true });
-const html = (await readFile(join(site, 'app.html'), 'utf8')).replace('projectId: "powerup-kids-app"', `projectId: "${PROJECT}"`);
-assert.ok(html.includes(PROJECT), 'project id swapped for the emulator one');
-await writeFile(join(site, 'index.html'), html);
-const native = Object.fromEntries(['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/haptics',
-  '@capacitor/local-notifications', '@capacitor/share', '@capacitor/splash-screen', '@revenuecat/purchases-capacitor'].map((m) => [m, resolve('test/fakes/native.js')]));
-await build({
-  entryPoints: { app: 'test/fakes/emulator.js' }, outdir: join(site, 'vendor'), bundle: true, splitting: true, format: 'esm',
-  external: ['html2canvas', 'dompurify', 'canvg'], logLevel: 'error', alias: native
-});
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const server = createServer(async (req, res) => {
-  try {
-    const path = new URL(req.url, 'http://x').pathname;
-    const file = join(site, path === '/' ? 'index.html' : path);
-    res.writeHead(200, { 'content-type': types[extname(file)] || 'text/plain' }).end(await readFile(file));
-  } catch { res.writeHead(404).end(); }
-}).listen(0);
-const base = `http://localhost:${server.address().port}/?free`;
+const site = await startSite('emulator', PROJECT);
+const base = `${site.base}?free`;
 
 const env = await initializeTestEnvironment({ projectId: PROJECT });
 // Reads and writes that skip the rules, the way the Firebase console would.
@@ -250,8 +228,7 @@ await scenario('removing one kid erases only that kid', async (open) => {
 });
 
 await browser.close();
-server.close();
+await site.stop();
 await env.cleanup();
-await rm(site, { recursive: true, force: true });
 console.log(`${passed} passed${process.exitCode ? ', with failures' : ''}`);
 process.exit(process.exitCode || 0);

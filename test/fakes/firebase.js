@@ -73,6 +73,10 @@ export async function updateDoc(r, ...a) {
   }
   store.set(r.path, cur); fire(r.path);
 }
+export function writeBatch() {
+  const ops = [];
+  return { set: (r, d) => ops.push(() => setDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const op of ops) await op(); } };
+}
 export const deleteDoc = async (r) => { store.delete(r.path); fire(r.path); };
 export function onSnapshot(r, cb) {
   listeners.set(r.path, [...(listeners.get(r.path) || []), cb]);
