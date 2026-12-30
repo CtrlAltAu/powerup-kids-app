@@ -627,6 +627,9 @@
   .tour-progress span { flex: 1; height: 8px; border-radius: var(--r-pill); background: var(--cloud); border: 2px solid var(--ink); }
   .tour-progress span.done { background: var(--go); }
   .tour-progress span.on { background: var(--sun); }
+  .notify-row { align-items: flex-start; padding: 8px 0; }
+  .notify-row strong { display: block; font-size: var(--fs-md); }
+  .notify-row .txt { font-size: var(--fs-sm); font-weight: 500; color: var(--ink-soft); }
   .tour-fit { display: flex; flex-direction: column; gap: 6px; width: 100%; }
   .tour-fit-row { display: flex; align-items: center; gap: 8px; background: var(--cloud); border-radius: var(--r-chip); padding: 6px 8px; }
   .tour-fit-row input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--cobalt); flex-shrink: 0; }
@@ -663,8 +666,8 @@
   .focus-top { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; }
   .focus-top .kid-tour-read { align-self: auto; }
   .focus-ring { position: relative; width: 168px; height: 168px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .focus-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
-  .focus-ring circle { fill: none; stroke-width: 12; }
+  .focus-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
+  .focus-ring > svg circle { fill: none; stroke-width: 12; }
   .focus-ring .track { stroke: var(--cloud); }
   .focus-ring .left { stroke: var(--go); stroke-linecap: round; transition: stroke-dashoffset 0.25s linear, stroke 0.4s ease; }
   .focus-ring.mid .left { stroke: var(--sun); }
@@ -1200,7 +1203,7 @@
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     doc, getDoc, setDoc, writeBatch, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
     isNative, platform, buzz, remindersAllowed, askForReminders, syncReminders, clearReminders, notifyNow,
-    openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing, canSpeak, speak, stopSpeaking,
+    openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing, canSpeak, speak, stopSpeaking, parentPushAvailable, parentPushAllowed, registerParentPush,
     ROUTINES, buildTasks, DAY_CHOICES, TIMER_CHOICES, tasksOn
   } from "./vendor/app.js";
 
@@ -1650,16 +1653,48 @@
   // Kid view: a parent hands over their own phone. The kid gets the same
   // locked-down screen as on a linked device, and it survives a restart, so
   // closing the app isn't a way out. A grown-up question gets you back.
+  // --- Notifications to this parent's phone. The phone's address is kept
+  // under the family, where only the parent and the server can see it.
+  // While the phone is handed to a kid it is taken off the list, so a
+  // kid's own tap never buzzes the phone in their hand.
+  function thisDeviceId() {
+    try {
+      let id = localStorage.getItem('pk-device-id');
+      if (!id) { id = makeId() + makeId(); localStorage.setItem('pk-device-id', id); }
+      return id;
+    } catch (e) { return 'device'; }
+  }
+  const parentDeviceRef = () => doc(db, 'families', familyRef.id, 'parentDevices', thisDeviceId());
+  async function syncParentPush(ask) {
+    if (!parentPushAvailable || !isParent() || !familyRef) return false;
+    const reg = await registerParentPush(ask);
+    if (!reg) return false;
+    const utcOffsetMin = -new Date().getTimezoneOffset();
+    try {
+      await setDoc(parentDeviceRef(), {
+        token: reg.token, platform: reg.platform, utcOffsetMin,
+        nudgeHourUtc: ((Math.floor((16 * 60 - utcOffsetMin) / 60) % 24) + 24) % 24, // 4pm here, as an hour of the day in UTC
+        updatedAt: todayKey()
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  async function dropParentPush() {
+    if (!parentPushAvailable || !familyRef) return;
+    await deleteDoc(parentDeviceRef()).catch(() => {});
+  }
+
   function readKidView() { try { return localStorage.getItem('kidView'); } catch (e) { return null; } }
   function setKidView(childId) {
     try { childId ? localStorage.setItem('kidView', childId) : localStorage.removeItem('kidView'); } catch (e) { /* private mode */ }
     const on = !!childId;
+    if (on) dropParentPush();
     if (on) sessionRole = 'kid';
     document.body.classList.toggle('kid-mode', on);
     document.getElementById('leave-kid-view-btn').classList.toggle('hidden', !on);
   }
   document.getElementById('leave-kid-view-btn').addEventListener('click', () => {
-    parentalGate(() => { sessionRole = 'parent'; setKidView(null); clearReminders(); render(); });
+    parentalGate(() => { sessionRole = 'parent'; setKidView(null); clearReminders(); render(); syncParentPush(false); });
   });
 
   // "Grown-ups only" check. Apple asks for one before anything that spends
@@ -1912,6 +1947,7 @@
     subscribeToFamily();
     if (sessionRole === 'kid') setActiveChild(viewing, { persist: false });
     showScreen('app');
+    if (sessionRole === 'parent') syncParentPush(false);
     if (isNewFamily || (snap.exists() && snap.data().setupPending)) openSetup();
     else if (snap.exists() && snap.data().tourPending && sessionRole === 'parent') {
       // The tour was left part-way. Pick it up once the family has loaded.
@@ -5992,6 +6028,44 @@
   // ---------------------------------------------------------------------
   document.getElementById('settings-btn').addEventListener('click', openParentMenu);
 
+  // What the parent's phone is told. Three kinds, each with a switch, and
+  // the limits spelled out so a tired parent knows this won't become noise.
+  async function openNotifySheet() {
+    if (!isParent() || !parentPushAvailable) return;
+    const root = document.getElementById('modal-root');
+    const child = activeChild();
+    const n = escapeHtml(child ? child.name : 'your kid');
+    const prefs = familyData.notify || {};
+    const on = await parentPushAllowed();
+    const row = (key, title, sub) => `<label class="toggle-row notify-row"><input type="checkbox" data-notify="${key}"${prefs[key] !== false ? ' checked' : ''}><span><strong>${title}</strong><span class="txt">${sub}</span></span></label>`;
+    root.innerHTML = `
+      <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-sheet">
+          <div class="sheet-head">${iconChip('bell', 'lg', 'sun')}<div><h2>Notifications to me</h2><p>Only when it matters. Never more than 4 a day for each kid, and nothing between 8pm and 6:30am.</p></div></div>
+          ${row('needsYou', `When ${n} needs me`, 'They tapped the help hand, or a mission is waiting for my tick.')}
+          ${row('done', 'When the whole list is done', 'Once a day, so I can say well done.')}
+          ${row('nudge', 'If the list goes quiet', 'After 2 days with nothing ticked. Once a week at most.')}
+          <p class="tour-note" id="notify-note">${on ? 'On for this phone.' : 'Off for this phone.'}</p>
+          ${on ? '' : `<button class="primary-btn" id="notify-on-btn" style="width:100%;">Turn on for this phone</button>`}
+          <button class="link-btn" id="close-notify-btn">Done</button>
+        </div>
+      </div>`;
+    document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
+    document.getElementById('close-notify-btn').addEventListener('click', closeModal);
+    root.querySelectorAll('[data-notify]').forEach((box) => box.addEventListener('change', async () => {
+      familyData.notify = { ...(familyData.notify || {}), [box.dataset.notify]: box.checked };
+      await saveFamily();
+    }));
+    const onBtn = document.getElementById('notify-on-btn');
+    if (onBtn) onBtn.addEventListener('click', async () => {
+      onBtn.disabled = true;
+      const ok = await syncParentPush(true);
+      const note = document.getElementById('notify-note');
+      if (ok) { onBtn.remove(); note.textContent = 'On for this phone.'; }
+      else { onBtn.disabled = false; note.textContent = "That didn't turn on. Check notifications are allowed for PowerUp Kids in your phone's settings."; note.classList.add('warn'); }
+    });
+  }
+
   function openParentMenu() {
     if (!isParent()) return;
     const root = document.getElementById('modal-root');
@@ -6020,6 +6094,7 @@
             <div class="menu-group-label">Account</div>
             <button class="ghost-btn left" id="menu-tour-btn">${icon('compass')}Show me around</button>
             <button class="ghost-btn left" id="show-tips-btn">${icon('lightbulb')}Tips for helping your kid</button>
+            ${parentPushAvailable ? `<button class="ghost-btn left" id="menu-notify-btn">${icon('bell')}Notifications to me</button>` : ''}
             <button class="ghost-btn left" id="enable-reminders-btn">${icon('bell')}Turn on reminders</button>
             ${billing.available ? `<button class="ghost-btn left" id="menu-premium-btn">${icon('star')}${isPremium() ? 'Manage Premium' : 'See Premium'}</button>` : ''}
             <button class="ghost-btn left" id="menu-privacy-btn">${icon('shield-check')}Privacy policy</button>
@@ -6044,6 +6119,8 @@
 
     document.getElementById('menu-tour-btn').addEventListener('click', () => { closeModal(); openSetup('try'); });
     document.getElementById('show-tips-btn').addEventListener('click', () => { closeModal(); openOnboardingTipsModal(); });
+    const notifyBtn = document.getElementById('menu-notify-btn');
+    if (notifyBtn) notifyBtn.addEventListener('click', () => { closeModal(); openNotifySheet(); });
     document.getElementById('enable-reminders-btn').addEventListener('click', async () => {
       const answer = await askForReminders();
       if (answer === 'granted') showNudgeToast('Reminders are on. Mission reminders go to your kid\'s device.', 'bell');
@@ -6061,6 +6138,7 @@
     });
     document.getElementById('sign-out-btn').addEventListener('click', async () => {
       closeModal();
+      await dropParentPush();
       await signOut(auth);
     });
   }
@@ -6078,6 +6156,7 @@
     if (code) await deleteDoc(doc(db, 'linkCodes', code)).catch(() => {});
     await deleteDoc(doc(db, 'families', fam, 'childLogs', childId));
     await deleteDoc(doc(db, 'families', fam, 'leaderboard', childId));
+    await deleteDoc(doc(db, 'families', fam, 'notifyState', childId)).catch(() => {});
     await removeFromGlobalLeaderboard(childId);
   }
 
@@ -6141,6 +6220,8 @@
       }
       try {
         for (const id of Object.keys(familyData.children || {})) await eraseChild(id);
+        const phones = await getDocs(collection(db, 'families', familyRef.id, 'parentDevices')).catch(() => ({ docs: [] }));
+        await Promise.all(phones.docs.map((d) => deleteDoc(d.ref)));
         if (unsubFamily) { unsubFamily(); unsubFamily = null; }
         await deleteDoc(familyRef);
         await deleteUser(currentUser);
@@ -6399,7 +6480,17 @@
           <button class="ghost-btn pick-game-btn" id="tour-hand-now">${iconChip('hand-heart', 'lg', 'pink')}<span class="pick-text"><strong>On this phone, now</strong><span class="sub">It locks to ${n}'s list. To get back, tap the lock and answer a sum.</span></span></button>
           <button class="ghost-btn pick-game-btn" id="tour-own-device">${iconChip('device-mobile', 'lg', 'cobalt')}<span class="pick-text"><strong>On their own phone or tablet</strong><span class="sub">Get a sign-in code to type in on their device.</span></span></button>
         </div>
+        ${parentPushAvailable ? `<button class="ghost-btn left hidden" id="tour-notify">${icon('bell')}<span>Tell my phone when ${n} asks for help or finishes</span></button>` : ''}
         <button class="link-btn" id="setup-finish">${replay ? 'Close' : 'Later. Show me my screen.'}</button>`);
+      const tell = document.getElementById('tour-notify');
+      if (tell) {
+        parentPushAllowed().then((on) => tell.classList.toggle('hidden', on));
+        tell.addEventListener('click', async () => {
+          const ok = await syncParentPush(true);
+          tell.querySelector('span').textContent = ok ? 'Notifications are on. At most 4 a day, none at night.' : "Not turned on. You can do it later in the parent menu.";
+          tell.disabled = true;
+        });
+      }
       document.getElementById('tour-hand-now').addEventListener('click', () => finish('hand'));
       document.getElementById('tour-own-device').addEventListener('click', () => finish('code'));
       document.getElementById('setup-finish').addEventListener('click', () => finish());

@@ -40,6 +40,10 @@ FREE
 
 PREMIUM
 • Every kid in the family
+• One mission at a time, with a timer kids can see
+• A welcome each morning that cheers a run of days and never scolds a missed one
+• "I check it" missions, for the ones you want to see done
+• A buzz on your phone when they ask for help or finish. Never more than 4 a day
 • Bonus feats, levels and short games, with time limits you set
 • A progress report as a PDF for the teacher, OT or paediatrician
 • A calendar to plan ahead

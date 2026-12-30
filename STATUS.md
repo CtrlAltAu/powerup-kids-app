@@ -10,7 +10,7 @@ _Last updated: 2026-12-30 by Claude_
 - Devices linked during the beta keep working after the rules deploy, until a new code is made for that kid.
 
 ## Next
-0. Pre-launch review (30 Dec) is in the plan doc under "Before the stores: full review": 14 items. Small ones waiting on Tim's go-ahead: kid-first parent home, neutral cheers outside Australia, a daily welcome with the streak, hold the new-icon sheet until the list is done, own bests on the leaderboard. Needs his call: daily check-in as a parent's choice, mission timers, parent notifications.
+0. Pre-launch review (plan doc, "Before the stores: full review"): the app-side items are built (timer view, checked missions, daily welcome, kid-first home, plain cheers, week card, more icons, own bests, notifications to parents). Notifications are built but switched off: Tim does `docs/LAUNCH.md` step 5b, then `parentPush: true`.
 1. Tim: `firebase deploy --only firestore:rules`, then hosting, then the five console settings. See `docs/LAUNCH.md` step 1.
 2. Tim: Apple and Google accounts (step 2).
 3. RevenueCat keys, webhook, store products (steps 3 to 5).
@@ -23,10 +23,13 @@ _Last updated: 2026-12-30 by Claude_
 - Lawyer review of `privacy.html` and `terms.html`.
 
 ## Not tested yet
+- Notifications to parents end to end (needs Apple's key, google-services.json and two real phones). The limits are unit-tested; the sending is not.
+- The Firestore trigger's region against the live database location.
 - Read-aloud on a real iPhone and Android phone (the voice, and whether Australian English is installed).
 - Real purchases, real push of reminders on a phone, and `release.yml`: they need the store accounts.
 
 ## Recent changes
+- 2026-12-30: pre-launch review items built. 5 new app scenarios (29), 5 new logic tests (18), 1 new rules test.
 - 2026-12-30: tutorials. Guided setup for parents, kid tour with read-aloud, 3 new app scenarios (24 in all).
 - 2026-12-30: games polish. New look and sound for all five games, gold bonus bubble, feathers and changing sky in Sky Hop, Sudoku levels, level capped at 1000, new-icon offer waits for a round to end, short-phone layout. 4 new app scenarios (21 in all).
 - 2026-12-30: second pass (see Now).

@@ -24,6 +24,9 @@ for (const file of ['privacy.html', 'terms.html', 'delete-account.html']) {
 for (const file of await readdir('src')) {
   need(!/sk_[A-Za-z0-9]{8,}/.test(await read(`src/${file}`)), `src/${file}: contains a SECRET key. Remove it and revoke it now`);
 }
+if (CONFIG.parentPush) {
+  need(await read('android/app/google-services.json').then(() => true, () => false), 'android/app/google-services.json is missing: notifications to parents are switched on but Android cannot register without it');
+} else console.log('Note: notifications to parents are off (parentPush). See docs/LAUNCH.md to turn them on.\n');
 if (CONFIG.webBetaPremium) console.log('Note: the web version still unlocks Premium for everyone. Turn off webBetaPremium at launch.\n');
 if (problems.length) {
   console.log(`Not ready to submit. ${problems.length} to fix:\n`);

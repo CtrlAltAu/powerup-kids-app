@@ -4,6 +4,9 @@ import { planReminders } from '../src/reminders.js';
 import { ROUTINES, buildTasks } from '../src/routines.js';
 import { applyEvent } from '../functions/entitlement.js';
 import { CONFIG } from '../src/config.js';
+import { generateKeyPairSync, createVerify } from 'node:crypto';
+import { LIMITS, logEvents, planPush, nudgeDue } from '../functions/notify.js';
+import { appleToken } from '../functions/push.js';
 
 const FAMILY = 'abcDEF1234567890abcdEFGH1234';
 const OTHER = 'zyxWVU0987654321zyxwVUTS0987';
@@ -108,4 +111,66 @@ test('the stats count sign-ups, setup, activity and who is still going', () => {
   }, today);
   assert.deepEqual(s, { families: 4, finishedSetup: 3, everTicked: 3, joinedThisWeek: 2, activeThisWeek: 2, twoWeeksOld: 2, stillGoing: 1, kids: 5, devices: 2, paid: 1, trials: 1, launchList: 7 });
   assert.match(report(s, today), /Still going after 2 weeks\s+1 of 2 \(50%\)/);
+});
+
+// ---- Notifications to parents: rare by design ----
+const KID = { name: 'Ava', tasks: [{ id: 't1', title: 'Brush teeth' }, { id: 't2', title: 'Pack bag' }] };
+const at = (hhmm, day = '2027-02-03') => Date.parse(`${day}T${hhmm}:00Z`); // the parent is on UTC in these tests
+const helpTap = (id, day = '2027-02-03') => logEvents({ logs: { [day]: {} } }, { logs: { [day]: { helpRequested: { [id]: true } } } });
+
+test('a tick tells nobody; help, a waiting tick and a finished list do', () => {
+  const day = '2027-02-03';
+  assert.deepEqual(logEvents({ logs: { [day]: { tasks: {} } } }, { logs: { [day]: { tasks: { t1: true }, tasksEverDone: { t1: true } } } }), []);
+  assert.deepEqual(helpTap('t1').map((e) => e.type), ['help']);
+  assert.deepEqual(logEvents({ logs: {} }, { logs: { [day]: { tasksPending: { t2: 1 } } } }).map((e) => e.type), ['check']);
+  assert.deepEqual(logEvents({ logs: { [day]: {} } }, { logs: { [day]: { allDoneCelebrated: true } } }).map((e) => e.type), ['done']);
+  assert.deepEqual(logEvents({ logs: { [day]: { helpRequested: { t1: true } } } }, { logs: { [day]: { helpRequested: { t1: true } } } }), [], 'an old flag is not news');
+});
+
+test('a parent hears once, not over and over', () => {
+  let state = {};
+  const send = (events, time) => { const r = planPush({ events, child: KID, state, now: at(time) }); state = r.state; return r.message; };
+  const first = send(helpTap('t1'), '07:30');
+  assert.equal(first.title, 'Ava asked for help');
+  assert.equal(first.body, 'Stuck on: Brush teeth.');
+  assert.equal(send(helpTap('t2'), '07:35'), null, 'a second help tap five minutes later stays quiet');
+  assert.equal(send(helpTap('t2'), '07:50').type, 'help', 'but not for ever');
+  assert.equal(send([{ type: 'done', day: '2027-02-03' }], '08:10').type, 'done');
+  assert.equal(send([{ type: 'done', day: '2027-02-03' }], '08:11'), null, 'finished is said once a day');
+  assert.equal(send([{ type: 'check', taskId: 't2', day: '2027-02-03' }], '15:00').type, 'check');
+  assert.equal(state.count, LIMITS.perDay);
+  assert.equal(send(helpTap('t1'), '17:00'), null, 'the daily limit holds, even for help');
+  assert.equal(send(helpTap('t1', '2027-02-04'), '07:30'), null, "yesterday's count is not today's, but this event is dated tomorrow");
+  const tomorrow = planPush({ events: helpTap('t1', '2027-02-04'), child: KID, state, now: at('07:30', '2027-02-04') });
+  assert.equal(tomorrow.message.type, 'help', 'a new day starts from zero');
+});
+
+test('nothing at night, and every kind can be switched off', () => {
+  assert.equal(planPush({ events: helpTap('t1'), child: KID, now: at('21:15') }).message, null);
+  assert.equal(planPush({ events: helpTap('t1'), child: KID, now: at('05:50') }).message, null);
+  assert.equal(planPush({ events: helpTap('t1'), child: KID, now: at('09:15'), utcOffsetMin: 11 * 60 }).message, null, '9:15am UTC is 8:15pm in Sydney');
+  assert.equal(planPush({ events: helpTap('t1'), child: KID, prefs: { needsYou: false }, now: at('09:00') }).message, null);
+  assert.equal(planPush({ events: [{ type: 'done', day: '2027-02-03' }], child: KID, prefs: { done: false }, now: at('09:00') }).message, null);
+});
+
+test('one nudge when a kid goes quiet, then a week of silence', () => {
+  const done = { tasksEverDone: { t1: true } };
+  const logs = { '2027-01-30': done, '2027-02-01': done };
+  const now = at('16:00');
+  assert.equal(nudgeDue({ logs: { ...logs, '2027-02-02': done }, child: KID, now }), null, 'ticked yesterday: no nudge');
+  const nudge = nudgeDue({ logs, child: KID, now });
+  assert.match(nudge.body, /Nothing ticked for 2 days/);
+  assert.equal(nudgeDue({ logs, child: KID, state: { lastNudgeAt: now - 3 * 86400000 }, now }), null, 'not again within a week');
+  assert.equal(nudgeDue({ logs, child: KID, prefs: { nudge: false }, now }), null);
+  assert.equal(nudgeDue({ logs: {}, child: KID, now }), null, 'a family that never started is not chased');
+  assert.equal(nudgeDue({ logs: { '2027-01-01': done }, child: KID, now }), null, 'after two weeks it stops asking');
+});
+
+test("Apple's sign-in token is built and signed correctly", () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwt = appleToken({ key: privateKey.export({ type: 'pkcs8', format: 'pem' }), keyId: 'ABC1234567', teamId: 'TEAM123456' }, 1800000000000);
+  const [head, claims, signature] = jwt.split('.');
+  assert.deepEqual(JSON.parse(Buffer.from(head, 'base64url')), { alg: 'ES256', kid: 'ABC1234567' });
+  assert.deepEqual(JSON.parse(Buffer.from(claims, 'base64url')), { iss: 'TEAM123456', iat: 1800000000 });
+  assert.equal(createVerify('SHA256').update(`${head}.${claims}`).verify({ key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')), true);
 });

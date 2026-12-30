@@ -54,6 +54,22 @@ service cloud.firestore {
         allow delete: if isOwner(familyId);
       }
 
+      // A parent's own phones, for notifications. Kids' devices can't see
+      // these. The server reads them with admin access.
+      match /parentDevices/{deviceId} {
+        allow read, delete: if isOwner(familyId);
+        allow create, update: if isOwner(familyId)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'utcOffsetMin', 'nudgeHourUtc', 'updatedAt'])
+          && request.resource.data.token is string && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform in ['ios', 'android'];
+      }
+
+      // How many notifications went out today. Only the server writes it.
+      match /notifyState/{childId} {
+        allow delete: if isOwner(familyId);
+        allow read, create, update: if false;
+      }
+
       match /leaderboard/{childId} {
         allow read: if isOwner(familyId) || isFamilyDevice(familyId);
         allow create, update: if isOwner(familyId) || isChildDevice(familyId, childId);

@@ -105,6 +105,18 @@ test('anyone can join the launch list, nobody can read it', async () => {
   await assertFails(getDoc(doc(visitor, 'launchList/a')));
   await assertFails(getDocs(collection(as(MUM), 'launchList')));
 });
+test("a parent's phone address is theirs alone, and only the server counts notifications", async () => {
+  const phone = { token: 'abc', platform: 'ios', utcOffsetMin: 660, nudgeHourUtc: 5, updatedAt: '2027-02-03' };
+  await assertSucceeds(setDoc(doc(as(MUM), `families/${MUM}/parentDevices/p1`), phone));
+  await assertFails(setDoc(doc(as(MUM), `families/${MUM}/parentDevices/p2`), { ...phone, platform: 'web' }));
+  await assertFails(setDoc(doc(as(MUM), `families/${MUM}/parentDevices/p3`), { ...phone, extra: true }));
+  await assertFails(getDoc(doc(as(STRANGER), `families/${MUM}/parentDevices/p1`)));
+  await assertFails(setDoc(doc(as(STRANGER), `families/${MUM}/parentDevices/p9`), phone));
+  await assertFails(setDoc(doc(as(MUM), `families/${MUM}/notifyState/ava`), { count: 0 }));
+  await assertFails(getDoc(doc(as(MUM), `families/${MUM}/notifyState/ava`)));
+  await assertSucceeds(deleteDoc(doc(as(MUM), `families/${MUM}/notifyState/ava`)));
+  await assertSucceeds(deleteDoc(doc(as(MUM), `families/${MUM}/parentDevices/p1`)));
+});
 test('the worldwide leaderboard is shut', async () => {
   await assertFails(getDocs(collection(as(MUM), 'globalLeaderboard')));
   await assertFails(setDoc(doc(as(MUM), 'globalLeaderboard/mum_ava'), { familyId: MUM, nickname: 'Swift Fox 1' }));

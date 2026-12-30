@@ -17,6 +17,12 @@ export const LocalNotifications = {
 };
 export const Share = { share: async (o) => { log.shared.push(o.files); } };
 export const SplashScreen = { hide: async () => {} };
+export const PushNotifications = {
+  checkPermissions: async () => ({ receive: log.pushPermission || 'prompt' }),
+  requestPermissions: async () => { log.pushAsked = (log.pushAsked || 0) + 1; log.pushPermission = log.pushAnswer || 'granted'; return { receive: log.pushPermission }; },
+  addListener: (name, fn) => { (log.pushListeners = log.pushListeners || {})[name] = fn; },
+  register: async () => { setTimeout(() => log.pushListeners.registration({ value: 'test-token-' + platform }), 0); }
+};
 export const TextToSpeech = { speak: async ({ text }) => { (log.spoken = log.spoken || []).push(text); }, stop: async () => {} };
 const info = () => ({ entitlements: { active: log.owns ? { premium: {} } : {} }, managementURL: null });
 const pack = (identifier, priceString, pricePerMonthString) => ({ product: { identifier, priceString, pricePerMonthString, introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7, cycles: 1 }, defaultOption: { freePhase: { billingPeriod: { unit: 'DAY', value: 7 } } } } });

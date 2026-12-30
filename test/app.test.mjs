@@ -752,6 +752,38 @@ await scenario("the parent's home: kid first, the week in a line, a plain voice,
   assert.match(await page.textContent('#modal-root'), /Your best\s*21/);
 });
 
+await scenario("notifications to a parent: asked for once, off while a kid holds the phone, and each kind has a switch", '?native=ios', async (page, shot) => {
+  await signUp(page);
+  await page.fill('#setup-name', 'Ava');
+  await page.click('#setup-next');
+  await page.click('#setup-done');
+  await page.click('#tour-next');
+  await page.click('#tour-next');
+  if (await page.locator('.tour-sheet[data-step="games"]').count()) await page.click('#tour-next');
+  const phones = () => page.evaluate((f) => [...window.__db.keys()].filter((k) => k.startsWith(f + '/parentDevices/')).map((k) => window.__db.get(k)), FAMILY);
+  assert.deepEqual(await phones(), [], 'nothing is registered before the parent says yes');
+  await page.click('#tour-notify');
+  await page.waitForSelector('text=Notifications are on');
+  const [phone] = await phones();
+  assert.equal(phone.token, 'test-token-ios');
+  assert.equal(phone.platform, 'ios');
+  assert.equal(await page.evaluate(() => window.__native.pushAsked), 1);
+  // Handing the phone to the kid takes it off the list; taking it back puts it on again without asking twice.
+  await page.click('#tour-hand-now');
+  await page.click('#kid-tour-skip');
+  await page.waitForFunction((f) => ![...window.__db.keys()].some((k) => k.startsWith(f + '/parentDevices/')), FAMILY);
+  await page.click('#leave-kid-view-btn');
+  await passGate(page);
+  await page.waitForFunction((f) => [...window.__db.keys()].some((k) => k.startsWith(f + '/parentDevices/')), FAMILY);
+  assert.equal(await page.evaluate(() => window.__native.pushAsked), 1);
+  if (await page.locator('#close-upgrade-btn').count()) await page.click('#close-upgrade-btn');
+  await menu(page, '#menu-notify-btn');
+  assert.match(await page.textContent('#modal-root'), /Never more than 4 a day.*On for this phone/s);
+  await shot('46-notify');
+  await page.uncheck('[data-notify="done"]');
+  await page.waitForFunction((f) => window.__db.get(f).notify && window.__db.get(f).notify.done === false, FAMILY);
+});
+
 await browser.close();
 await stop();
 console.log(`${passed} passed${process.exitCode ? ', with failures' : ''}`);

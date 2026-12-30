@@ -24,6 +24,11 @@ export const CONFIG = {
   // Points, levels, feats and games stay Premium.
   freeCelebrations: true,
 
+  // Notifications to a parent's phone (asked for help, finished, gone
+  // quiet). Leave off until the steps in docs/LAUNCH.md are done: the
+  // Android app needs google-services.json and the server needs Apple's key.
+  parentPush: false,
+
   freeMissionLimit: 10,
   consentVersion: '2026-12-23',
 

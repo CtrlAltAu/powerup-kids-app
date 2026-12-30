@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 
 const fake = (f) => resolve('test/fakes', f);
 const native = Object.fromEntries(['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/haptics',
-  '@capacitor/local-notifications', '@capacitor/share', '@capacitor/splash-screen', '@capacitor-community/text-to-speech', '@revenuecat/purchases-capacitor'].map((m) => [m, fake('native.js')]));
+  '@capacitor/local-notifications', '@capacitor/push-notifications', '@capacitor/share', '@capacitor/splash-screen', '@capacitor-community/text-to-speech', '@revenuecat/purchases-capacitor'].map((m) => [m, fake('native.js')]));
 const firebase = { 'firebase/app': fake('firebase.js'), 'firebase/auth': fake('firebase.js'), 'firebase/firestore': fake('firebase.js') };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
@@ -26,7 +26,7 @@ export async function startSite(mode = 'fake', projectId) {
     alias: mode === 'fake' ? { ...firebase, ...native } : native,
     plugins: [{ name: 'store-keys', setup(b) {
       b.onLoad({ filter: /src[\\/]config\.js$/ }, async ({ path }) => ({
-        contents: (await readFile(path, 'utf8')).replace("ios: '', android: ''", "ios: 'appl_test', android: 'goog_test'"), loader: 'js' }));
+        contents: (await readFile(path, 'utf8')).replace("ios: '', android: ''", "ios: 'appl_test', android: 'goog_test'").replace('parentPush: false', 'parentPush: true'), loader: 'js' }));
     } }]
   });
   const server = createServer(async (req, res) => {

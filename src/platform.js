@@ -6,6 +6,7 @@ import { Browser } from '@capacitor/browser';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -25,6 +26,32 @@ export function buzz(pattern) {
   }
   if (Array.isArray(pattern)) quiet(Haptics.notification({ type: NotificationType.Success }));
   else quiet(Haptics.impact({ style: pattern > 25 ? ImpactStyle.Medium : ImpactStyle.Light }));
+}
+
+// --- Notifications to a parent's phone. This only gets the phone's address
+// for them; what is sent, and how rarely, is decided on the server.
+// ask=false never shows the permission question: it only refreshes the
+// address on a phone that has already said yes.
+export const parentPushAvailable = isNative && !!CONFIG.parentPush;
+export async function parentPushAllowed() {
+  if (!parentPushAvailable) return false;
+  return (await PushNotifications.checkPermissions().catch(() => ({}))).receive === 'granted';
+}
+export async function registerParentPush(ask) {
+  if (!parentPushAvailable) return null;
+  try {
+    let allowed = (await PushNotifications.checkPermissions()).receive === 'granted';
+    if (!allowed && ask) allowed = (await PushNotifications.requestPermissions()).receive === 'granted';
+    if (!allowed) return null;
+    return await new Promise((resolve) => {
+      let settled = false;
+      const finish = (v) => { if (!settled) { settled = true; resolve(v); } };
+      PushNotifications.addListener('registration', (t) => finish({ token: t.value, platform }));
+      PushNotifications.addListener('registrationError', () => finish(null));
+      PushNotifications.register().catch(() => finish(null));
+      setTimeout(() => finish(null), 10000);
+    });
+  } catch (e) { return null; }
 }
 
 // --- Read aloud, for the kid's tour. The words are spoken by the device's
