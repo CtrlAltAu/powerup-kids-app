@@ -3097,12 +3097,13 @@
     const done = doneCount(todaysLog(), todays);
     const report = computeReportData(30);
     const streak = report.streak;
-    const everUsed = report.loggedDaysCount > 0;
+    const everUsed = report.dailyRows.slice(1).some(r => r.hasLog); // before today
     const hour = new Date().getHours();
     const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     let iconName = 'sun', color = 'sun', line;
     if (!todays.length) { iconName = 'sun-horizon'; line = 'Nothing on your list today. Enjoy it!'; }
     else if (done === todays.length) { iconName = 'trophy'; line = streak >= 2 ? `All done! ${streak} days in a row.` : 'All done for today. See you tomorrow!'; }
+    else if (done > 0) { iconName = 'lightning'; line = `${done} done, ${todays.length - done} to go. Keep going!`; }
     else if (streak >= 2) { iconName = 'fire'; color = 'tomato'; line = `${streak} days in a row! Do today to make it ${streak + 1}.`; }
     else if (streak === 1) { iconName = 'star'; line = 'You did the whole list last time. Go again!'; }
     else if (everUsed) { iconName = 'sun-horizon'; line = "New day, fresh start. Let's go!"; }

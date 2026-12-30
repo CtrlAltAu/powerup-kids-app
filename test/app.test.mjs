@@ -647,6 +647,7 @@ await scenario('one at a time: the next mission, a timer you can see, and no pen
   await page.click('#focus-done');
   await page.clock.runFor(1000);
   assert.match(await page.textContent('#focus-sheet h2'), /Breakfast/);
+  assert.match(await page.textContent('#day-greeting'), /1 done, 4 to go/);
   await page.click('#focus-done');
   await page.clock.runFor(1000);
   // Brush teeth has two minutes. Let them run out.
