@@ -614,22 +614,51 @@
   .theme-opt.selected { background: var(--cobalt); color: #fff; }
 
   /* ---------- Mini-games ---------- */
+  .game-head { display: flex; align-items: center; justify-content: center; width: 100%; position: relative; min-height: 40px; }
+  .game-sound-btn { position: absolute; right: 0; top: 0; }
+  .game-sound-btn[aria-pressed="false"] { background: var(--cloud); color: var(--ink-soft); }
   .game-area {
-    position: relative; width: 100%; height: 280px; background: var(--cloud);
+    position: relative; width: 100%; height: clamp(260px, 44vh, 360px); background: var(--cloud);
     border: var(--bw) solid var(--ink); border-radius: var(--r-tile); overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; flex-shrink: 0;
+  }
+  .game-area.shake { animation: gameShake 0.32s ease; }
+  @keyframes gameShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  /* Short phones: everything a round needs stays on screen at once. */
+  @media (max-height: 660px) {
+    .game-sheet { gap: var(--sp-2); padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
+    .game-sheet .game-area { height: clamp(190px, 36vh, 360px); }
+    .game-sheet.playing #game-desc { display: none; }
+  }
+  /* Bubble Burst: a calm pool with a few big pale rings behind the play. */
+  .game-area.bubbles {
+    background-color: #DDEBFB;
+    background-image:
+      radial-gradient(circle at 16% 22%, #EDF4FD 0 34px, transparent 35px),
+      radial-gradient(circle at 84% 30%, #EDF4FD 0 22px, transparent 23px),
+      radial-gradient(circle at 70% 82%, #EDF4FD 0 46px, transparent 47px),
+      radial-gradient(circle at 24% 76%, #EDF4FD 0 18px, transparent 19px);
   }
   .game-bubble {
-    position: absolute; width: 46px; height: 46px; border-radius: 50%; padding: 0;
+    position: absolute; width: 52px; height: 52px; border-radius: 50%; padding: 0;
     background: var(--b-bg, var(--cobalt)); color: var(--b-fg, #fff);
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; border: var(--bw) solid var(--ink); box-shadow: 0 3px 0 var(--ink);
-    scale: 1;
-    animation: bubbleIn 0.18s ease, bubbleFloat var(--fdur, 3.4s) ease-in-out var(--fdelay, 0s) infinite;
+    scale: 1; touch-action: none;
+    animation: bubbleIn 0.2s cubic-bezier(.3,1.5,.6,1), bubbleFloat var(--fdur, 3.4s) ease-in-out var(--fdelay, 0s) infinite;
     transition: scale 0.14s ease, opacity 0.14s ease;
   }
-  .game-bubble .i { width: 56%; height: 56%; }
-  .game-bubble.popping { animation: none; scale: 1.5; opacity: 0; }
+  /* The glint that makes a flat disc read as a bubble. */
+  .game-bubble::after {
+    content: ""; position: absolute; left: 16%; top: 12%; width: 30%; height: 18%; border-radius: 50%;
+    background: #fff; opacity: 0.55; rotate: -28deg; pointer-events: none;
+  }
+  .game-bubble .i { width: 54%; height: 54%; pointer-events: none; }
+  .game-bubble.popping { animation: none; scale: 1.45; opacity: 0; }
   .game-bubble.wrong-tap { animation: bubbleIn 0.18s ease, bubbleFloat var(--fdur, 3.4s) ease-in-out var(--fdelay, 0s) infinite, bubbleWrong 0.32s ease; }
+  .game-bubble.bonus { --b-bg: var(--ink); --b-fg: var(--sun); box-shadow: 0 0 0 4px var(--sun), 0 3px 0 4px var(--ink); z-index: 2; }
+  .game-bubble.bonus .i { animation: bonusSpin 1.6s linear infinite; }
+  @keyframes bonusSpin { to { rotate: 360deg; } }
   @keyframes bubbleIn { from { scale: 0.3; opacity: 0; } to { scale: 1; opacity: 1; } }
   @keyframes bubbleFloat {
     0%   { translate: 0 0; }
@@ -639,84 +668,187 @@
     100% { translate: 0 0; }
   }
   @keyframes bubbleWrong { 0%, 100% { rotate: 0deg; } 25% { rotate: -8deg; } 50% { rotate: 8deg; } 75% { rotate: -4deg; } }
+  /* Little effects shared by every game. */
+  .fx-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 2px solid var(--ink); pointer-events: none; z-index: 4; animation: fxDot 0.48s ease-out forwards; }
+  @keyframes fxDot { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+  .fx-float {
+    position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); font-size: 22px; color: var(--paper);
+    -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; pointer-events: none; z-index: 5; white-space: nowrap;
+    animation: fxFloat 0.75s ease-out forwards;
+  }
+  .fx-float.gold { color: var(--sun); font-size: 26px; }
+  @keyframes fxFloat { from { translate: 0 0; opacity: 1; scale: 0.6; } 25% { scale: 1.15; } to { translate: 0 -38px; opacity: 0; scale: 1; } }
   .game-target-card {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 10px; position: relative;
     background: var(--sun-tint); border: var(--bw) solid var(--ink); border-radius: var(--r-btn);
-    padding: 6px 14px; font-family: var(--font-display); font-size: var(--fs-lg); width: 100%;
+    padding: 6px 14px; font-family: var(--font-display); font-size: var(--fs-lg); width: 100%; min-height: 50px;
   }
   .game-target-card .target-emoji { display: inline-flex; }
   .game-target-card .target-emoji .chip { border-radius: 50%; }
+  .game-target-card.pulse { animation: targetCard 0.4s ease; }
   .game-target-card.pulse .target-emoji { animation: targetPop 0.4s ease; }
+  @keyframes targetCard { 0% { background: var(--sun); } 100% { background: var(--sun-tint); } }
   @keyframes targetPop { 0% { transform: scale(0.4) rotate(-20deg); } 55% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+  .game-combo {
+    position: absolute; right: 8px; top: 50%; translate: 0 -50%; display: inline-flex; align-items: center; gap: 3px;
+    background: var(--tomato); color: #fff; border: 2px solid var(--ink); border-radius: var(--r-pill); padding: 0 9px; font-size: var(--fs-md);
+  }
+  .game-combo[hidden] { display: none; }
+  .game-combo .i { width: 15px; height: 15px; }
+  .game-combo.bump { animation: comboBump 0.25s ease; }
+  @keyframes comboBump { 0% { scale: 1; } 50% { scale: 1.3; } 100% { scale: 1; } }
   .game-hud { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-lg); width: 100%; }
   .game-hud > span { display: inline-flex; align-items: center; gap: 5px; }
   .game-hud .i { width: 20px; height: 20px; }
+  .game-hud .low { color: var(--tomato-text); animation: comboBump 0.6s ease infinite; }
   .game-score { color: var(--ink); }
+  .game-score.bump > span { display: inline-block; animation: comboBump 0.22s ease; }
+  .game-timebar { width: 100%; height: 12px; background: var(--cloud); border: 2px solid var(--ink); border-radius: var(--r-pill); overflow: hidden; margin-top: -4px; flex-shrink: 0; }
+  .game-timebar i { display: block; height: 100%; width: 100%; background: var(--go); transform-origin: left center; transition: transform 0.2s linear; }
+  .game-timebar.low i { background: var(--tomato); }
+  /* The end-of-round card sits inside the play area. */
+  .game-result {
+    position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: rgba(255, 255, 255, 0.9); animation: popIn 0.25s ease;
+  }
+  .game-result-score { font-family: var(--font-display); font-size: 68px; line-height: 1; color: var(--ink); }
+  .game-result-unit { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--ink); }
+  .game-result-line { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); margin-top: 4px; }
+  .game-result-stamp {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--sun); border: var(--bw) solid var(--ink); border-radius: var(--r-pill);
+    padding: 2px 14px; font-family: var(--font-display); font-size: var(--fs-lg); color: var(--ink); rotate: -4deg; margin-bottom: 6px; box-shadow: 0 3px 0 var(--ink);
+    animation: stampIn 0.4s cubic-bezier(.3,1.6,.6,1) 0.15s backwards;
+  }
+  .game-result-stamp .i { width: 20px; height: 20px; }
+  @keyframes stampIn { from { scale: 2.2; opacity: 0; } to { scale: 1; opacity: 1; } }
   .pick-game-btn { justify-content: flex-start; padding: 10px 14px 10px 10px; gap: var(--sp-3); text-align: left; width: 100%; }
-  .pick-game-btn .pick-text { display: flex; flex-direction: column; }
+  .pick-game-btn .pick-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
   .pick-game-btn strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-lg); }
   .pick-game-btn span.sub { font-size: var(--fs-sm); font-weight: 500; color: var(--ink-soft); }
   .pick-game-btn.secret { background: var(--sun-tint); }
-  .pattern-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: 100%; height: 100%; padding: 14px 14px 18px; }
+  .pick-best { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; background: var(--sun-tint); border: 2px solid var(--ink); border-radius: var(--r-pill); padding: 0 9px; font-family: var(--font-display); font-size: var(--fs-md); color: var(--ink); }
+  .pick-best[hidden] { display: none; }
+  .pick-best .i { width: 14px; height: 14px; }
+  .pick-game-btn.secret .pick-best { background: var(--paper); }
+  /* Pattern Match */
+  .game-area.pattern { background: var(--ink); }
+  .pattern-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: 100%; height: 100%; padding: 14px 14px 20px; }
   .pattern-tile {
-    border-radius: var(--r-tile); color: #fff; display: flex; align-items: center; justify-content: center;
-    --lip: 6px; background: var(--tile-bg); padding: 0;
+    border-radius: var(--r-tile); color: #fff; display: flex; align-items: center; justify-content: center; position: relative;
+    --lip: 6px; background: var(--tile-bg); padding: 0; border-color: #0E0F26; box-shadow: 0 var(--lip) 0 #0E0F26; touch-action: none;
+    filter: saturate(0.8) brightness(0.86); transition: filter 0.12s ease, transform 0.08s ease, box-shadow 0.08s ease;
   }
-  .pattern-tile .i { width: 44px; height: 44px; }
-  .pattern-tile.flash { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--ink); filter: brightness(1.25) saturate(1.1); }
-  .pattern-tile:active { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--ink); }
+  .pattern-grid.your-turn .pattern-tile { filter: none; }
+  .pattern-tile .i { width: 46px; height: 46px; transition: scale 0.12s ease; pointer-events: none; }
+  .pattern-tile.flash { transform: translateY(var(--lip)); box-shadow: 0 0 0 #0E0F26, 0 0 0 5px #fff; filter: brightness(1.3) saturate(1.15); z-index: 1; }
+  .pattern-tile.flash .i { scale: 1.25; }
+  .pattern-tile.wrong { animation: bubbleWrong 0.32s ease; filter: grayscale(0.7) brightness(0.8); }
+  .pm-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; min-height: 14px; margin-top: -4px; }
+  .pm-dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--cloud); transition: background 0.12s ease, scale 0.12s ease; }
+  .pm-dots i.on { background: var(--go); scale: 1.15; }
+  .pm-dots.many i { width: 8px; height: 8px; }
 
   /* Parent games: no scoring, no leaderboard. Four in a Row uses an
      original board/colour treatment (not the classic blue grid with
      red/yellow discs) to stay clear of Hasbro's trademarks. */
   .sudoku-grid {
     display: grid; grid-template-columns: repeat(9, 1fr); gap: 1px; background: var(--line);
-    border: var(--bw) solid var(--ink); border-radius: var(--r-chip); overflow: hidden; width: 100%; max-width: 340px;
+    border: var(--bw) solid var(--ink); border-radius: var(--r-chip); overflow: hidden; width: 100%; max-width: 340px; flex-shrink: 0;
   }
   .sudoku-cell {
     aspect-ratio: 1; background: var(--paper); border: none; color: var(--cobalt-text);
     font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
   }
   .sudoku-cell.given { background: var(--cloud); color: var(--ink); font-weight: 800; cursor: default; }
+  .sudoku-cell.peer { background: var(--cobalt-tint); }
+  .sudoku-cell.given.peer { background: #DCE6F5; }
+  .sudoku-cell.same { background: var(--sun-tint); }
   .sudoku-cell.selected { background: var(--sun); }
   .sudoku-cell.conflict { color: var(--tomato-text); background: var(--tomato-tint); }
   .sudoku-cell.box-top { border-top: 2px solid var(--ink); }
   .sudoku-cell.box-left { border-left: 2px solid var(--ink); }
+  .sudoku-pad, .fr-board { flex-shrink: 0; }
   .sudoku-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); width: 100%; max-width: 340px; }
   .sudoku-pad-btn { aspect-ratio: 1; background: var(--paper); border-radius: var(--r-chip); font-family: var(--font-display); font-size: 20px; padding: 0; --lip: 3px; display: flex; align-items: center; justify-content: center; }
   .sudoku-pad-btn.erase { background: var(--tomato-tint); color: var(--tomato-text); }
   .sudoku-pad-btn .i { width: 20px; height: 20px; }
+  .sudoku-pad-btn.used { opacity: 0.35; }
+  .sudoku-grid.solved { animation: comboBump 0.5s ease; }
   .fr-board { display: flex; gap: 5px; background: var(--teal); border: var(--bw) solid var(--ink); border-radius: var(--r-tile); padding: 8px; width: 100%; max-width: 340px; box-shadow: 0 var(--lip) 0 var(--ink); }
-  .fr-col { flex: 1; display: flex; flex-direction: column; gap: 5px; cursor: pointer; border-radius: 10px; }
+  .fr-col { flex: 1; display: flex; flex-direction: column; gap: 5px; cursor: pointer; border-radius: 10px; border: none; background: none; padding: 0; box-shadow: none; }
+  .fr-col:focus-visible { outline: 3px solid var(--paper); outline-offset: 1px; }
+  .fr-cell.drop { animation: frDrop 0.3s cubic-bezier(.45,0,.8,1.25); }
+  @keyframes frDrop { from { transform: translateY(calc(var(--r) * -114%)); } to { transform: translateY(0); } }
+  .fr-legend { display: flex; justify-content: center; gap: var(--sp-4); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); }
+  .fr-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .fr-legend i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--sun); }
+  .fr-legend i.p2 { background: var(--pink); }
   .fr-col:active { background: rgba(255,255,255,0.18); }
   .fr-cell { aspect-ratio: 1; border-radius: 50%; background: var(--teal-tint); border: 2px solid var(--ink); }
   .fr-cell.p1 { background: var(--sun); }
   .fr-cell.p2 { background: var(--pink); }
-  .fr-cell.win { box-shadow: 0 0 0 3px var(--paper); }
+  .fr-cell.win { box-shadow: 0 0 0 3px var(--paper); animation: comboBump 0.8s ease infinite; }
 
   /* Sky Hop */
-  .game-area.sky { background: #8FC8F2; }
+  .game-area.sky { background: #8FC8F2; transition: background-color 0.9s ease; cursor: pointer; }
+  .game-area.sky[data-sky="1"] { background: #FFBE8C; }
+  .game-area.sky[data-sky="2"] { background: #A99BE6; }
+  .game-area.sky[data-sky="3"] { background: #2E3478; }
+  .sky-sun { position: absolute; right: 26px; top: 22px; width: 44px; height: 44px; border-radius: 50%; background: var(--sun); border: var(--bw) solid var(--ink); pointer-events: none; transition: translate 0.9s ease, background-color 0.9s ease; }
+  .game-area.sky[data-sky="1"] .sky-sun { translate: 0 70px; background: var(--orange); }
+  .game-area.sky[data-sky="2"] .sky-sun { translate: 0 150px; background: var(--tomato); }
+  .game-area.sky[data-sky="3"] .sky-sun { background: #F4F1DE; translate: -30px 6px; }
+  .sky-strip { position: absolute; left: 0; width: 200%; pointer-events: none; animation: skyScroll var(--dur, 30s) linear infinite; animation-play-state: paused; }
+  .game-area.sky.playing .sky-strip { animation-play-state: running; }
+  @keyframes skyScroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+  .sky-clouds { top: 0; height: 60%; --dur: 46s; }
+  .sky-clouds i { position: absolute; width: 64px; height: 22px; background: #fff; border: var(--bw) solid var(--ink); border-radius: 22px; opacity: 0.95; }
+  .sky-clouds i::before { content: ""; position: absolute; left: 12px; top: -13px; width: 28px; height: 24px; background: #fff; border: var(--bw) solid var(--ink); border-bottom: none; border-radius: 16px 16px 0 0; }
+  .game-area.sky[data-sky="3"] .sky-clouds i { opacity: 0.35; }
+  .sky-hills { bottom: 12px; height: 54px; --dur: 22s; }
+  .sky-hills i { position: absolute; bottom: -30px; height: 76px; background: #8BD3A0; border: var(--bw) solid var(--ink); border-radius: 50%; }
+  .game-area.sky[data-sky="2"] .sky-hills i, .game-area.sky[data-sky="3"] .sky-hills i { background: #5E9E86; }
   .sky-ground {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
-    background: var(--go); border-top: var(--bw) solid var(--ink); pointer-events: none;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 14px; z-index: 2;
+    background: var(--go) repeating-linear-gradient(115deg, transparent 0 14px, rgba(255,255,255,0.28) 14px 22px);
+    background-size: 44px 100%; border-top: var(--bw) solid var(--ink); pointer-events: none;
+    animation: skyGround 0.4s linear infinite; animation-play-state: paused;
   }
-  .sky-bird {
-    position: absolute; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; z-index: 3;
-    transition: transform 0.1s linear; pointer-events: none;
+  .game-area.sky.playing .sky-ground { animation-play-state: running; }
+  @keyframes skyGround { from { background-position-x: 0; } to { background-position-x: -44px; } }
+  .sky-bird { position: absolute; left: 0; top: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; will-change: transform; }
+  .sky-bird .chip { width: 34px; height: 34px; border-radius: 50%; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+  .sky-bird.flap .chip { animation: skyFlap 0.18s ease; }
+  @keyframes skyFlap { 0% { scale: 1 1; } 40% { scale: 1.18 0.82; } 100% { scale: 1 1; } }
+  .sky-bird.crash .chip { animation: skyCrash 0.6s ease-in forwards; }
+  @keyframes skyCrash { to { rotate: 540deg; translate: 0 30px; opacity: 0; } }
+  .sky-pipe-top, .sky-pipe-bottom {
+    position: absolute; left: 0; pointer-events: none; z-index: 1; will-change: transform;
+    background: var(--orange) linear-gradient(90deg, rgba(255,255,255,0.35) 0 7px, transparent 7px);
+    border: var(--bw) solid var(--ink);
   }
-  .sky-bird .chip { width: 34px; height: 34px; border-radius: 50%; border-width: 2px; }
-  .sky-pipe-top, .sky-pipe-bottom { position: absolute; background: var(--orange); border: var(--bw) solid var(--ink); pointer-events: none; }
-  .sky-pipe-top { top: -3px; border-radius: 0 0 12px 12px; }
-  .sky-pipe-bottom { bottom: 12px; border-radius: 12px 12px 0 0; }
+  .sky-pipe-top { top: -3px; border-radius: 0 0 6px 6px; }
+  .sky-pipe-bottom { bottom: 11px; border-radius: 6px 6px 0 0; }
+  .sky-pipe-top::after, .sky-pipe-bottom::after {
+    content: ""; position: absolute; left: -7px; right: -7px; height: 16px; border: var(--bw) solid var(--ink); border-radius: 6px;
+    background: #FF9A3D linear-gradient(90deg, rgba(255,255,255,0.4) 0 9px, transparent 9px);
+  }
+  .sky-pipe-top::after { bottom: -3px; }
+  .sky-pipe-bottom::after { top: -3px; }
+  .sky-pickup { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 2; pointer-events: none; will-change: transform; }
+  .sky-pickup .chip { width: 26px; height: 26px; border-radius: 50%; border-width: 2px; animation: comboBump 0.9s ease infinite; }
   .sky-level-badge { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-pill); padding: 0 10px; font-size: var(--fs-md); }
   .sky-level-badge.pulse { animation: skyLevelPulse 0.5s ease; }
   @keyframes skyLevelPulse { 0% { transform: scale(1); } 40% { transform: scale(1.3); background: var(--sun); } 100% { transform: scale(1); } }
-  .sky-goal-row { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-soft); width: 100%; text-align: center; margin-top: -4px; }
+  .sky-goal-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); width: 100%; margin-top: -4px; }
+  .sky-goalbar { flex: 1; height: 12px; background: var(--cloud); border: 2px solid var(--ink); border-radius: var(--r-pill); overflow: hidden; }
+  .sky-goalbar i { display: block; height: 100%; width: 100%; background: var(--sun); transform-origin: left center; transform: scaleX(0); transition: transform 0.25s ease; }
   .game-countdown {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-display); font-size: 64px; color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+    font-family: var(--font-display); font-size: 64px; color: var(--paper); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
     z-index: 5; pointer-events: none; animation: countdownPop 0.55s ease;
   }
+  .game-countdown.banner { font-size: 40px; animation: countdownPop 0.4s cubic-bezier(.3,1.6,.6,1); }
   @keyframes countdownPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
   /* Leaderboard */
@@ -2161,7 +2293,7 @@
   const LEVEL_CURVE_EXP = 0.898;
   function levelFor(points) {
     const p = Math.max(0, points || 0);
-    return Math.floor(LEVEL_CURVE_COEF * Math.pow(p, LEVEL_CURVE_EXP)) + 1;
+    return Math.min(1000, Math.floor(LEVEL_CURVE_COEF * Math.pow(p, LEVEL_CURVE_EXP)) + 1);
   }
   function pointsForLevel(level) {
     if (level <= 1) return 0;
@@ -2208,7 +2340,7 @@
         showHype(parts.join(' '), true, calm, 'star');
         if (calm) playGentleCue(); else playFanfare();
         if (unlocked.length) {
-          setTimeout(() => openIconUnlockModal(unlocked), 1400);
+          setTimeout(() => showIconUnlockWhenFree(unlocked), 1400);
         }
       }, 900);
     }
@@ -2239,6 +2371,22 @@
   // settings. Writing straight to child.emoji here silently failed on a
   // kid's own device (permission denied, no error surfaced) — this is
   // the fix. render() below prefers equippedEmoji when present.
+  // A level-up can land while the next round of a game is already
+  // under way. The "pick your new icon" sheet waits for the round to end
+  // instead of covering the game while its clock runs.
+  let pendingIconUnlock = null;
+  function gameInPlay() { return !!((ppState && ppState.running) || (pmState && pmState.running) || (ssState && ssState.running)); }
+  function showIconUnlockWhenFree(unlocked) {
+    if (gameInPlay()) { pendingIconUnlock = unlocked; return; }
+    openIconUnlockModal(unlocked);
+  }
+  function flushIconUnlock(delay) {
+    if (!pendingIconUnlock) return;
+    const unlocked = pendingIconUnlock;
+    pendingIconUnlock = null;
+    setTimeout(() => showIconUnlockWhenFree(unlocked), delay);
+  }
+
   function openIconUnlockModal(unlocked) {
     if (!unlocked || !unlocked.length) return;
     const child = activeChild();
@@ -4073,6 +4221,7 @@
   function closeModal() {
     stopAllGames();
     document.getElementById('modal-root').innerHTML = '';
+    flushIconUnlock(300);
   }
 
   // ---------------------------------------------------------------------
@@ -4380,6 +4529,7 @@
   // gated by that kid's Game Rules above.
   // ---------------------------------------------------------------------
   function stopAllGames() {
+    clearGameTimers();
     if (ppState) { clearInterval(ppState.timerInterval); ppState.running = false; }
     if (pmState) { pmState.running = false; pmState.accepting = false; }
     if (ssState) {
@@ -4409,7 +4559,7 @@
     childLogsData.logs[today].gameMinutesUsed = (childLogsData.logs[today].gameMinutesUsed || 0) + elapsedMinutes;
     const redirect = POST_GAME_REDIRECTS[Math.floor(Math.random() * POST_GAME_REDIRECTS.length)];
     showHype(score > 0 ? `${label}: +${score} points. ${redirect}` : redirect, false, false, GAME_ICONS[gameKey] || 'game-controller');
-    playFeatChime();
+    if (gameSoundOn) playFeatChime();
     addPoints(score, 'game');
     await saveChildLogs();
     if (gameKey) updateLeaderboard(gameKey, score);
@@ -4596,8 +4746,9 @@
       return;
     }
     const secret = secretGameStatus();
+    const pickBest = (key) => `<span class="pick-best" data-best-for="${key}"${gameBest(key) ? '' : ' hidden'}>${icon('trophy')}<b>${gameBest(key)}</b></span>`;
     const secretButtonHtml = secret.unlocked
-      ? `<button class="ghost-btn pick-game-btn secret" id="pick-starsmash-btn">${iconChip('bird', 'lg', 'teal')}<span class="pick-text"><strong>Sky Hop</strong><span class="sub">${secret.mode === 'bonus' ? 'Secret game. Here for a short time!' : 'Secret game. You found it!'}</span></span></button>`
+      ? `<button class="ghost-btn pick-game-btn secret" id="pick-starsmash-btn">${iconChip('bird', 'lg', 'teal')}<span class="pick-text"><strong>Sky Hop</strong><span class="sub">${secret.mode === 'bonus' ? 'Secret game. Here for a short time!' : 'Secret game. You found it!'}</span></span>${pickBest('starSmash')}</button>`
       : '';
     root.innerHTML = `
       <div class="modal-overlay centered" id="modal-overlay">
@@ -4605,8 +4756,8 @@
           <h2>Game time</h2>
           ${elig.remainingMinutes != null ? `<p>${Math.round(elig.remainingMinutes)} minute${Math.round(elig.remainingMinutes) === 1 ? '' : 's'} left today.</p>` : ''}
           <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
-            <button class="ghost-btn pick-game-btn" id="pick-powerpop-btn">${iconChip('target', 'lg', 'cobalt')}<span class="pick-text"><strong>Bubble Burst</strong><span class="sub">Pop only the matching bubble</span></span></button>
-            <button class="ghost-btn pick-game-btn" id="pick-pattern-btn">${iconChip('brain', 'lg', 'pink')}<span class="pick-text"><strong>Pattern Match</strong><span class="sub">Watch, then repeat the pattern</span></span></button>
+            <button class="ghost-btn pick-game-btn" id="pick-powerpop-btn">${iconChip('target', 'lg', 'cobalt')}<span class="pick-text"><strong>Bubble Burst</strong><span class="sub">Pop only the matching bubble</span></span>${pickBest('powerPop')}</button>
+            <button class="ghost-btn pick-game-btn" id="pick-pattern-btn">${iconChip('brain', 'lg', 'pink')}<span class="pick-text"><strong>Pattern Match</strong><span class="sub">Watch, then repeat the pattern</span></span>${pickBest('pattern')}</button>
             ${secretButtonHtml}
           </div>
           <button class="link-btn" id="close-picker-btn">Close</button>
@@ -4619,6 +4770,7 @@
     document.getElementById('pick-pattern-btn').addEventListener('click', openPatternModal);
     const starBtn = document.getElementById('pick-starsmash-btn');
     if (starBtn) starBtn.addEventListener('click', openStarSmashModal);
+    seedBestsFromLeaderboard();
   }
 
   document.getElementById('game-btn').addEventListener('click', () => {
@@ -4630,25 +4782,214 @@
   // shared by both the family and worldwide leaderboards.
   const GAME_FIELDS = { powerPop: 'bestPowerPop', pattern: 'bestPattern', starSmash: 'bestStarSmash' };
 
-  // --- Bubble Burst (redesigned 31 Aug 2026 — was pure reflex, "tap
-  // anything as fast as you can"; Tim's feedback was it needed real
-  // dexterity or thinking, not just speed). New mechanic: several bubble
-  // *types* (emoji) are on screen at once, but only one — the target
-  // shown in the callout above the swarm — actually scores when tapped.
-  // Tapping the wrong type does nothing (no penalty, bubble just stays
-  // put with a little "not this one" wobble) so mashing the screen stops
-  // working and a kid has to actually look before tapping. The target
-  // rotates as the round goes, and both how many types are in play and
-  // how often the target changes ramp up with score — same "starts calm,
-  // gets harder" spirit as the old version, just driven by accuracy
-  // instead of raw speed. Same leaderboard field/key (bestPowerPop) as
-  // both prior versions, so existing scores/history carry over. ---
+  // ---------------------------------------------------------------------
+  // Shared game kit: one sheet layout, sound with a mute button, little
+  // effects, the end-of-round card and personal bests. Calm Celebrations
+  // (a per-kid setting) and the device's reduce-motion switch both tone
+  // the effects down; the games themselves play the same.
+  // ---------------------------------------------------------------------
+  let gameTimers = [];
+  function gameLater(fn, ms) {
+    const id = setTimeout(() => { gameTimers = gameTimers.filter((t) => t !== id); fn(); }, ms);
+    gameTimers.push(id);
+    return id;
+  }
+  function clearGameTimers() { gameTimers.forEach(clearTimeout); gameTimers = []; }
+  function gameCalm() { const c = activeChild(); return !!(c && c.calmCelebrations); }
+  function gameStill() { return !!(reducedMotion && reducedMotion.matches); }
+
+  let gameSoundOn = true;
+  try { gameSoundOn = localStorage.getItem('pk-game-sound') !== 'off'; } catch (e) { /* private mode: sound stays on */ }
+  function gameNote(freq, delay, duration, type, gain) {
+    if (!gameSoundOn) return;
+    const ctx = getAudioCtx(); if (!ctx) return;
+    playNote(freq, ctx.currentTime + (delay || 0), duration, type, (gain || 0.16) * (gameCalm() ? 0.5 : 1));
+  }
+  function gameTune(freqs, gap, type, gain) { freqs.forEach((f, i) => gameNote(f, i * (gap || 0.08), 0.14, type || 'triangle', gain)); }
+  const SOUND_ICONS = {
+    on: '<path d="M152,32V224a8,8,0,0,1-12.9,6.3L69.3,176H32a16,16,0,0,1-16-16V96A16,16,0,0,1,32,80H69.3l69.8-54.3A8,8,0,0,1,152,32Zm40,64a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,192,96Zm32-16a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,224,80Z"/>',
+    off: '<path d="M152,32V224a8,8,0,0,1-12.9,6.3L69.3,176H32a16,16,0,0,1-16-16V96A16,16,0,0,1,32,80H69.3l69.8-54.3A8,8,0,0,1,152,32Zm88.5,72.5a8,8,0,0,0-11.3,0L212,121.7l-17.2-17.2a8,8,0,0,0-11.3,11.3L200.7,133l-17.2,17.2a8,8,0,0,0,11.3,11.3L212,144.3l17.2,17.2a8,8,0,0,0,11.3-11.3L223.3,133l17.2-17.2A8,8,0,0,0,240.5,104.5Z"/>'
+  };
+  function paintSoundBtn(btn) {
+    btn.setAttribute('aria-pressed', String(gameSoundOn));
+    btn.innerHTML = `<svg class="i" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${gameSoundOn ? SOUND_ICONS.on : SOUND_ICONS.off}</svg>`;
+  }
+
+  function fxBurst(area, x, y, color, n) {
+    if (!area || gameStill()) return;
+    const count = gameCalm() ? Math.ceil(n / 2) : n;
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement('i');
+      d.className = 'fx-dot';
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.6;
+      const dist = 24 + Math.random() * 28;
+      d.style.left = x + 'px';
+      d.style.top = y + 'px';
+      d.style.background = color;
+      d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      d.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+      area.appendChild(d);
+      setTimeout(() => d.remove(), 520);
+    }
+  }
+  function fxFloat(area, x, y, text, cls) {
+    if (!area || gameStill()) return;
+    const el = document.createElement('span');
+    el.className = 'fx-float' + (cls ? ' ' + cls : '');
+    el.textContent = text;
+    el.style.left = Math.max(24, Math.min(area.clientWidth - 24, x)) + 'px';
+    el.style.top = Math.max(26, y) + 'px';
+    area.appendChild(el);
+    setTimeout(() => el.remove(), 780);
+  }
+  function fxRestart(el, cls) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth; // lets the same animation play again
+    el.classList.add(cls);
+  }
+  function fxShake(el) { if (el && !gameCalm() && !gameStill()) fxRestart(el, 'shake'); }
+  function bumpScore(value) {
+    const el = document.getElementById('game-score');
+    if (!el) return;
+    el.textContent = String(value);
+    fxRestart(el.parentNode, 'bump');
+  }
+
+  // Personal bests live with the kid's own log, so the game picker and
+  // the end-of-round card can show them without a second lookup.
+  function gameBest(key) { return (childLogsData && childLogsData.bestScores && childLogsData.bestScores[key]) || 0; }
+  function recordBest(key, score) {
+    if (!childLogsData) childLogsData = { logs: {} };
+    if (!childLogsData.bestScores) childLogsData.bestScores = {};
+    const prev = childLogsData.bestScores[key] || 0;
+    const isBest = score > prev;
+    if (isBest) childLogsData.bestScores[key] = score;
+    return { prev, isBest };
+  }
+  // Kids who played before bests were kept here already have them on the
+  // family leaderboard. Copy them across once so "New best!" stays honest.
+  async function seedBestsFromLeaderboard() {
+    if (!familyRef || !childLogsData || childLogsData.bestScores) return;
+    const child = activeChild();
+    if (!child) return;
+    try {
+      const snap = await getDoc(doc(db, 'families', familyRef.id, 'leaderboard', child.id));
+      const data = snap.exists() ? snap.data() : {};
+      if (childLogsData.bestScores) return;
+      const bests = {};
+      Object.keys(GAME_FIELDS).forEach((k) => { if (data[GAME_FIELDS[k]] > 0) bests[k] = data[GAME_FIELDS[k]]; });
+      childLogsData.bestScores = bests;
+      document.querySelectorAll('[data-best-for]').forEach((el) => {
+        const b = bests[el.dataset.bestFor];
+        if (b) { el.hidden = false; el.querySelector('b').textContent = String(b); }
+      });
+    } catch (e) { /* bests are a nicety */ }
+  }
+
+  function showGameResult(area, r) {
+    if (!area) return;
+    area.querySelectorAll('.game-result').forEach((el) => el.remove());
+    const el = document.createElement('div');
+    el.className = 'game-result';
+    el.innerHTML = `
+      ${r.isBest ? `<span class="game-result-stamp">${icon('trophy')}New best!</span>` : ''}
+      <span class="game-result-score">${r.score}</span>
+      <span class="game-result-unit">${escapeHtml(r.unit)}</span>
+      ${r.line ? `<span class="game-result-line">${escapeHtml(r.line)}</span>` : ''}
+      ${!r.isBest && r.prev ? `<span class="game-result-line">Your best: ${r.prev}</span>` : ''}
+    `;
+    area.appendChild(el);
+    if (r.isBest) {
+      gameTune([523.25, 659.25, 783.99, 1046.5], 0.1, 'triangle', 0.16);
+      if (!gameCalm()) {
+        const box = area.getBoundingClientRect();
+        spawnConfetti(box.left + box.width / 2, box.top + box.height * 0.4, 26, 2);
+      }
+    }
+  }
+
+  // The parent's game rules apply to every round, not just the first:
+  // once today's minutes are used, "Play again" becomes a full stop.
+  function gameRoundAllowed() {
+    const elig = gameEligibility();
+    const btn = document.getElementById('game-start-btn');
+    if (elig.ok) return true;
+    if (btn) { btn.disabled = true; btn.textContent = 'All done for today'; }
+    const descEl = document.getElementById('game-desc');
+    if (descEl) descEl.textContent = elig.reason;
+    return false;
+  }
+  function gameRoundOver(desc) {
+    const btn = document.getElementById('game-start-btn');
+    if (btn) { btn.disabled = false; btn.textContent = 'Play again'; }
+    const descEl = document.getElementById('game-desc');
+    if (descEl && desc) descEl.textContent = desc;
+    const sheet = document.querySelector('.game-sheet');
+    if (sheet) sheet.classList.remove('playing');
+    gameRoundAllowed();
+    flushIconUnlock(1500);
+  }
+
+  // One layout for all three games: title with a sound button, a line of
+  // help, the game's own heads-up row, the play area, Start and Close.
+  function openGameSheet(g) {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `
+      <div class="modal-overlay centered" id="modal-overlay">
+        <div class="modal-sheet center game-sheet">
+          <div class="game-head">
+            <h2>${g.title}</h2>
+            <button class="icon-btn game-sound-btn" id="game-sound-btn" type="button" aria-label="Game sounds"></button>
+          </div>
+          <p id="game-desc" aria-live="polite">${g.desc}</p>
+          ${g.hud}
+          <div class="game-area ${g.areaClass}" id="game-area">${g.areaHtml || ''}</div>
+          <button class="primary-btn" id="game-start-btn" style="width:100%;">Start</button>
+          <button class="link-btn" id="close-game-btn">Close</button>
+        </div>
+      </div>
+    `;
+    const finishAndClose = async () => { await g.end(); closeModal(); };
+    document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') finishAndClose(); });
+    document.getElementById('close-game-btn').addEventListener('click', finishAndClose);
+    document.getElementById('game-start-btn').addEventListener('click', () => {
+      if (!gameRoundAllowed()) return;
+      const sheet = document.querySelector('.game-sheet');
+      sheet.classList.add('playing');
+      sheet.scrollTop = 0;
+      g.start();
+    });
+    const soundBtn = document.getElementById('game-sound-btn');
+    paintSoundBtn(soundBtn);
+    soundBtn.addEventListener('click', () => {
+      gameSoundOn = !gameSoundOn;
+      try { localStorage.setItem('pk-game-sound', gameSoundOn ? 'on' : 'off'); } catch (e) { /* not kept, that's fine */ }
+      paintSoundBtn(soundBtn);
+      if (gameSoundOn) gameNote(660, 0, 0.1, 'triangle');
+    });
+  }
+  // A finger landing on something that moves should count the moment it
+  // lands. Keyboards and screen readers still get there through click.
+  function onGameTap(el, fn) {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
+    el.addEventListener('click', (e) => { if (e.detail === 0) fn(); });
+  }
+
+  // --- Bubble Burst: several kinds of bubble float about, but only the
+  // kind shown in "Find" scores. A wrong tap costs nothing, it just
+  // wobbles, so mashing the screen doesn't work and a kid has to look
+  // first. The target changes as the round goes, and the number of kinds
+  // and how often the target changes both ramp up with the score. A gold
+  // bonus bubble drifts in now and then for a quick +3. Same leaderboard
+  // field (bestPowerPop) as the earlier versions. ---
   let ppState = null;
   const GAME_EMOJIS = ['star', 'lightning', 'fire', 'diamond', 'target', 'heart', 'rocket', 'moon-stars'];
   const BUBBLE_COLORS = { star: 'sun', lightning: 'cobalt', fire: 'tomato', diamond: 'teal', target: 'orange', heart: 'pink', rocket: 'go', 'moon-stars': 'paper' };
   function setBubbleType(el, key) {
     const c = BUBBLE_COLORS[key] || 'cobalt';
     el.dataset.emoji = key;
+    el.dataset.color = c;
     el.style.setProperty('--b-bg', `var(--${c})`);
     el.style.setProperty('--b-fg', (c === 'sun' || c === 'paper') ? 'var(--ink)' : '#fff');
     el.setAttribute('aria-label', key.replace(/-/g, ' '));
@@ -4656,11 +4997,8 @@
   }
   function bubbleChip(key) { return iconChip(key, 'sm', BUBBLE_COLORS[key] || 'cobalt'); }
   const POWER_POP_SECONDS = 60;
+  const BUBBLE_BONUS_POINTS = 3;
 
-  // How many distinct bubble types are in play, how many on screen at
-  // once, and how many correct pops before the target rotates — all
-  // three ramp together as the score climbs, so the round eases a kid in
-  // (2 types, generous target window) before asking for real scanning.
   function bubbleActiveTypeCount(score) {
     if (score < 6) return 2;
     if (score < 14) return 3;
@@ -4677,16 +5015,10 @@
     return 3;
   }
 
-  // Picks a new target and pulses the on-screen callout so a rotation is
-  // noticeable even mid-swarm rather than a silent text swap a kid could
-  // easily miss. The active emoji set only gets reshuffled when the
-  // difficulty tier actually changes (score crosses 6 or 14) — rotating
-  // it on every single target change meant a new target could belong to
-  // a type with zero bubbles anywhere on screen, and since only a
-  // *correct* pop ever spawns a replacement, that was an unwinnable
-  // dead end (Tim caught this: "Find Diamonds... there are none!").
-  // ensureTargetOnScreen() below is a second, independent guarantee that
-  // can't be undermined the same way even if this logic changes later.
+  // Picks a new target and pulses the callout so the change is hard to
+  // miss. The set of kinds in play is only reshuffled when the difficulty
+  // tier changes; reshuffling on every change once left a target with no
+  // matching bubble anywhere. ensureTargetOnScreen() is the second guard.
   function bubbleRotateTarget() {
     if (!ppState) return;
     const n = bubbleActiveTypeCount(ppState.score);
@@ -4703,34 +5035,26 @@
     if (activeEmojis.length > 1 && next === ppState.targetEmoji) {
       next = activeEmojis[(activeEmojis.indexOf(next) + 1) % activeEmojis.length];
     }
+    const changed = ppState.targetEmoji && next !== ppState.targetEmoji;
     ppState.targetEmoji = next;
     ppState.correctSinceRotate = 0;
     const emojiEl = document.getElementById('game-target-emoji');
     if (emojiEl) emojiEl.innerHTML = bubbleChip(next);
-    const chip = document.getElementById('game-target-card');
-    if (chip) {
-      chip.classList.remove('pulse');
-      void chip.offsetWidth; // force reflow so the animation can restart
-      chip.classList.add('pulse');
-    }
+    const card = document.getElementById('game-target-card');
+    if (card) card.dataset.target = next;
+    fxRestart(card, 'pulse');
+    if (changed) gameTune([587.33, 880], 0.07, 'sine', 0.1);
     ensureTargetOnScreen();
   }
 
-  // Guarantees the round is always winnable: if nothing currently on
-  // screen matches the new target, relabel one existing bubble to the
-  // target type instead of leaving a kid staring at a target that can
-  // never appear. Cheaper and less jarring than despawning/respawning.
-  // Ignores bubbles already mid-pop-out (".popping") — they're about to
-  // vanish and can't actually be clicked, so relabeling one would just
-  // recreate the same dead end a beat later. If there's truly nothing
-  // valid on screen yet (only happens at round start, before any bubbles
-  // exist), it's a no-op — startPowerPop() calls this again right after
-  // spawning the opening batch, once there's something to relabel.
+  // Keeps the round winnable: if nothing on screen matches the target,
+  // one bubble is relabelled to it. Bubbles already popping, and the
+  // bonus bubble, are left alone.
   function ensureTargetOnScreen() {
     if (!ppState) return;
     const area = document.getElementById('game-area');
     if (!area) return;
-    const bubbles = Array.from(area.querySelectorAll('.game-bubble')).filter(el => !el.classList.contains('popping'));
+    const bubbles = Array.from(area.querySelectorAll('.game-bubble')).filter(el => !el.classList.contains('popping') && !el.classList.contains('bonus'));
     const alreadyMatches = bubbles.some(el => el.dataset.emoji === ppState.targetEmoji);
     if (alreadyMatches || !bubbles.length) return;
     const pick = bubbles[Math.floor(Math.random() * bubbles.length)];
@@ -4738,32 +5062,23 @@
   }
 
   function openPowerPopModal() {
-    const root = document.getElementById('modal-root');
-    root.innerHTML = `
-      <div class="modal-overlay centered" id="modal-overlay">
-        <div class="modal-sheet center">
-          <h2>Bubble Burst</h2>
-          <p id="game-desc">Pop only the bubble that matches. It changes, so keep looking! You get ${POWER_POP_SECONDS} seconds.</p>
-          <div class="game-target-card" id="game-target-card">
-            <span>Find</span> <span class="target-emoji" id="game-target-emoji">${iconChip('question', 'sm', 'paper')}</span>
-          </div>
-          <div class="game-hud">
-            <span aria-label="Seconds left">${icon('timer')}<span id="game-timer">${POWER_POP_SECONDS}</span>s</span>
-            <span class="game-score" aria-label="Score">${icon('star')}<span id="game-score">0</span></span>
-          </div>
-          <div class="game-area" id="game-area"></div>
-          <button class="primary-btn" id="game-start-btn" style="width:100%;">Start</button>
-          <button class="link-btn" id="close-game-btn">Close</button>
+    openGameSheet({
+      title: 'Bubble Burst',
+      desc: `Pop only the bubble that matches. It changes, so keep looking! You get ${POWER_POP_SECONDS} seconds.`,
+      hud: `
+        <div class="game-target-card" id="game-target-card">
+          <span>Find</span> <span class="target-emoji" id="game-target-emoji">${iconChip('question', 'sm', 'paper')}</span>
+          <span class="game-combo" id="game-combo" hidden></span>
         </div>
-      </div>
-    `;
-    const finishAndClose = async () => {
-      if (ppState && ppState.running) await endPowerPop();
-      closeModal();
-    };
-    document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') finishAndClose(); });
-    document.getElementById('close-game-btn').addEventListener('click', finishAndClose);
-    document.getElementById('game-start-btn').addEventListener('click', startPowerPop);
+        <div class="game-hud">
+          <span aria-label="Seconds left">${icon('timer')}<span id="game-timer">${POWER_POP_SECONDS}</span>s</span>
+          <span class="game-score" aria-label="Score">${icon('star')}<span id="game-score">0</span></span>
+        </div>
+        <div class="game-timebar" id="game-timebar" aria-hidden="true"><i></i></div>`,
+      areaClass: 'bubbles',
+      start: startPowerPop,
+      end: async () => { if (ppState && ppState.running) await endPowerPop(); }
+    });
   }
 
   function startPowerPop() {
@@ -4774,140 +5089,214 @@
     const area = document.getElementById('game-area');
     area.innerHTML = '';
     ppState = {
-      score: 0, combo: 0, timeLeft: POWER_POP_SECONDS, running: true, startedAt: Date.now(),
-      bubbleCount: 0, activeEmojis: [], targetEmoji: null, correctSinceRotate: 0
+      score: 0, combo: 0, timeLeft: POWER_POP_SECONDS, remainingMs: POWER_POP_SECONDS * 1000, lastStamp: Date.now(),
+      running: true, startedAt: Date.now(), bubbleCount: 0, activeEmojis: [], targetEmoji: null, correctSinceRotate: 0,
+      nextBonusAt: 8000 + Math.random() * 4000
     };
     document.getElementById('game-score').textContent = '0';
     document.getElementById('game-timer').textContent = String(POWER_POP_SECONDS);
+    const bar = document.getElementById('game-timebar');
+    if (bar) { bar.classList.remove('low'); bar.firstElementChild.style.transform = 'scaleX(1)'; }
+    showBubbleCombo();
     const descEl = document.getElementById('game-desc');
     if (descEl) descEl.textContent = 'Only pop the match. Wrong ones just wobble, so look first!';
 
     bubbleRotateTarget();
     const cap = bubbleCapNow(ppState.score);
     for (let i = 0; i < cap; i++) spawnBubble(area);
-    ensureTargetOnScreen(); // the round just started, so this is what actually guarantees the opening target is obtainable
+    ensureTargetOnScreen(); // the round just started, so this is what makes the first target findable
+    gameTune([523.25, 783.99], 0.09);
+    ppState.timerInterval = setInterval(powerPopTick, 200);
+  }
 
-    ppState.timerInterval = setInterval(() => {
-      if (!ppState) return;
-      ppState.timeLeft--;
+  // The clock only runs while the game is on screen, so a phone call or
+  // a switch to another app doesn't eat the round.
+  function powerPopTick() {
+    if (!ppState || !ppState.running) return;
+    const now = Date.now();
+    const dt = Math.min(1000, now - ppState.lastStamp);
+    ppState.lastStamp = now;
+    if (document.hidden) return;
+    ppState.remainingMs -= dt;
+    const secs = Math.max(0, Math.ceil(ppState.remainingMs / 1000));
+    const bar = document.getElementById('game-timebar');
+    if (bar) bar.firstElementChild.style.transform = `scaleX(${Math.max(0, ppState.remainingMs / (POWER_POP_SECONDS * 1000)).toFixed(3)})`;
+    if (secs !== ppState.timeLeft) {
+      ppState.timeLeft = secs;
       const timerEl = document.getElementById('game-timer');
-      if (timerEl) timerEl.textContent = String(ppState.timeLeft);
-      if (ppState.timeLeft <= 0) endPowerPop();
-    }, 1000);
+      if (timerEl) timerEl.textContent = String(secs);
+      if (bar) bar.classList.toggle('low', secs <= 10);
+      if (secs > 0 && secs <= 5) gameNote(988, 0, 0.07, 'square', 0.06);
+    }
+    const elapsed = POWER_POP_SECONDS * 1000 - ppState.remainingMs;
+    if (elapsed >= ppState.nextBonusAt && ppState.remainingMs > 4000) {
+      ppState.nextBonusAt = elapsed + 10000 + Math.random() * 5000;
+      spawnBonusBubble(document.getElementById('game-area'));
+    }
+    if (ppState.remainingMs <= 0) endPowerPop();
   }
 
-  // Bubbles get a little smaller as the round goes on — a second, gentler
-  // kind of pressure on top of the type-count/rotation ramp above, same
-  // "keeps getting harder, not a plateau" spirit as before.
+  function showBubbleCombo() {
+    const el = document.getElementById('game-combo');
+    if (!el || !ppState) return;
+    if (ppState.combo < 3) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `${icon('fire')}${ppState.combo}`;
+    fxRestart(el, 'bump');
+  }
+
+  // Bubbles start big and shrink a little through the round, but never
+  // below a size a small finger can hit.
   function bubbleSizeNow() {
-    if (!ppState) return 46;
+    const area = document.getElementById('game-area');
+    const big = (area && area.clientHeight < 230) ? 46 : 52; // short phones get a slightly smaller swarm
+    if (!ppState) return big;
     const elapsedFrac = 1 - (ppState.timeLeft / POWER_POP_SECONDS);
-    return Math.max(30, 46 - elapsedFrac * 16);
+    return Math.max(big - 8, big - elapsedFrac * 10);
   }
 
-  function spawnBubble(area) {
-    if (!ppState || !ppState.running || !area) return;
-    const rect = area.getBoundingClientRect();
-    const size = bubbleSizeNow();
-    const maxX = Math.max(0, rect.width - size);
-    const maxY = Math.max(0, rect.height - size);
-    // Try a few random spots and keep the one furthest from existing
-    // bubbles — landing right on top of a neighbor is what made a tap
-    // meant for one bubble accidentally catch a different one instead.
+  // Tries a few random spots and keeps the one furthest from the other
+  // bubbles, so a tap meant for one doesn't land on its neighbour.
+  function bubbleSpot(area, size) {
+    const maxX = Math.max(0, area.clientWidth - size);
+    const maxY = Math.max(0, area.clientHeight - size - 4);
     const existing = Array.from(area.querySelectorAll('.game-bubble')).map(el => ({
       x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0
     }));
-    let best = null, bestDist = -1;
-    for (let attempt = 0; attempt < 6; attempt++) {
+    let best = { x: Math.random() * maxX, y: Math.random() * maxY }, bestDist = -1;
+    for (let attempt = 0; attempt < 14; attempt++) {
       const cx = Math.random() * maxX, cy = Math.random() * maxY;
       const minDist = existing.reduce((m, e) => Math.min(m, Math.hypot(e.x - cx, e.y - cy)), Infinity);
       if (minDist > bestDist) { bestDist = minDist; best = { x: cx, y: cy }; }
     }
-    const x = best ? best.x : Math.random() * maxX;
-    const y = best ? best.y : Math.random() * maxY;
-
+    return best;
+  }
+  function makeBubble(area, size) {
+    const spot = bubbleSpot(area, size);
     const bubble = document.createElement('button');
+    bubble.type = 'button';
     bubble.className = 'game-bubble';
     bubble.style.width = size + 'px';
     bubble.style.height = size + 'px';
-    bubble.style.left = x + 'px';
-    bubble.style.top = y + 'px';
-    bubble.style.fontSize = Math.round(size * 0.48) + 'px';
-    const pool = (ppState.activeEmojis && ppState.activeEmojis.length) ? ppState.activeEmojis : GAME_EMOJIS;
-    const emoji = pool[Math.floor(Math.random() * pool.length)];
-    setBubbleType(bubble, emoji);
-    // Randomize each bubble's float so the swarm feels alive rather than
-    // synced — a negative delay starts each one mid-cycle instead of all
-    // bobbing in lockstep.
-    bubble.style.setProperty('--fx', (16 + Math.random() * 14).toFixed(1) + 'px');
-    bubble.style.setProperty('--fy', (18 + Math.random() * 16).toFixed(1) + 'px');
+    bubble.style.left = spot.x + 'px';
+    bubble.style.top = spot.y + 'px';
+    // Each bubble floats on its own path and starts part-way through it,
+    // so the swarm never bobs in step.
+    bubble.style.setProperty('--fx', (14 + Math.random() * 14).toFixed(1) + 'px');
+    bubble.style.setProperty('--fy', (16 + Math.random() * 16).toFixed(1) + 'px');
     bubble.style.setProperty('--fdur', (3.0 + Math.random() * 1.8).toFixed(2) + 's');
     bubble.style.setProperty('--fdelay', (-Math.random() * 3).toFixed(2) + 's');
+    return bubble;
+  }
+  function bubbleCentre(bubble, area) {
+    const b = bubble.getBoundingClientRect(), a = area.getBoundingClientRect();
+    return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2 };
+  }
+  function popBubble(bubble) {
+    bubble.classList.add('popping');
+    bubble.style.pointerEvents = 'none';
+    setTimeout(() => { if (bubble.parentNode) bubble.parentNode.removeChild(bubble); }, 150);
+  }
+
+  function spawnBubble(area) {
+    if (!ppState || !ppState.running || !area) return;
+    const bubble = makeBubble(area, bubbleSizeNow());
+    const pool = (ppState.activeEmojis && ppState.activeEmojis.length) ? ppState.activeEmojis : GAME_EMOJIS;
+    setBubbleType(bubble, pool[Math.floor(Math.random() * pool.length)]);
     ppState.bubbleCount++;
     let popped = false;
-    const removeDom = () => { if (bubble.parentNode) bubble.parentNode.removeChild(bubble); };
-    bubble.addEventListener('click', () => {
+    onGameTap(bubble, () => {
       if (popped || !ppState || !ppState.running) return;
       if (bubble.dataset.emoji !== ppState.targetEmoji) {
-        // Wrong type: no score, but no penalty either — it just wobbles
-        // in place to say "not this one" and stays put to try again.
+        // Wrong kind: no score and no penalty. It wobbles and stays.
         buzz(10);
-        bubble.classList.remove('wrong-tap');
-        void bubble.offsetWidth; // force reflow so the animation can restart on a repeat miss
-        bubble.classList.add('wrong-tap');
+        fxRestart(bubble, 'wrong-tap');
+        gameNote(196, 0, 0.12, 'triangle', 0.1);
         ppState.combo = 0;
+        showBubbleCombo();
         return;
       }
       popped = true;
       ppState.combo++;
-      // A small bonus for a run of 5 correct in a row — breaking a streak
-      // never costs anything, it just resets the count toward the next one.
+      // One extra point for every 5 right in a row. A miss never costs
+      // anything, it only starts the count again.
       const bonus = (ppState.combo % 5 === 0) ? 1 : 0;
       ppState.score += 1 + bonus;
       ppState.bubbleCount = Math.max(0, ppState.bubbleCount - 1);
-      const scoreEl = document.getElementById('game-score');
-      if (scoreEl) scoreEl.textContent = String(ppState.score);
+      bumpScore(ppState.score);
+      showBubbleCombo();
       buzz(bonus ? [20, 30, 20] : 20);
-      bubble.classList.add('popping');
-      bubble.style.pointerEvents = 'none';
-      setTimeout(removeDom, 140);
+      const at = bubbleCentre(bubble, area);
+      fxBurst(area, at.x, at.y, `var(--${bubble.dataset.color})`, 8);
+      fxFloat(area, at.x, at.y - 18, bonus ? '+2' : '+1', bonus ? 'gold' : '');
+      // The pop climbs a note with each one in a row, so a run sounds like a run.
+      gameNote(440 * Math.pow(2, Math.min(ppState.combo - 1, 12) / 12), 0, 0.09, 'triangle', 0.15);
+      if (bonus) gameNote(1318.5, 0.07, 0.14, 'sine', 0.12);
+      popBubble(bubble);
 
       ppState.correctSinceRotate++;
       if (ppState.correctSinceRotate >= bubbleRotateEvery(ppState.score)) {
         bubbleRotateTarget(); // ends with ensureTargetOnScreen() itself
       } else {
-        // Target didn't change, but the bubble we just popped may have
-        // been the last one on screen matching it — without this, the
-        // round could sit with zero matches until a random respawn
-        // happened to land on the right type (the flaky failure
-        // test-bubble3 caught during genuine sequential play).
+        // The one just popped may have been the last match on screen.
         ensureTargetOnScreen();
       }
-
       const cap = bubbleCapNow(ppState.score);
-      if (ppState.bubbleCount < cap) setTimeout(() => spawnBubble(area), 150 + Math.random() * 250);
+      if (ppState.bubbleCount < cap) gameLater(() => spawnBubble(area), 150 + Math.random() * 250);
     });
     area.appendChild(bubble);
   }
 
-  async function endPowerPop() {
-    const finalScore = ppState ? ppState.score : 0;
-    const startedAt = ppState ? ppState.startedAt : Date.now();
-    stopAllGames();
-    const area = document.getElementById('game-area');
-    if (area) area.innerHTML = '';
-    const startBtn = document.getElementById('game-start-btn');
-    if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Play again'; }
-    const descEl = document.getElementById('game-desc');
-    if (descEl) descEl.textContent = `Final score: ${finalScore}!`;
-    await finishGameRound(finalScore, startedAt, 'Bubble Burst', 'powerPop');
+  // A gold bubble that scores whatever the target is. It stays for a few
+  // seconds, then drifts off: a treat, never something to worry about.
+  function spawnBonusBubble(area) {
+    if (!ppState || !ppState.running || !area) return;
+    const bubble = makeBubble(area, 50);
+    bubble.classList.add('bonus');
+    bubble.dataset.emoji = 'bonus';
+    bubble.setAttribute('aria-label', 'Bonus bubble');
+    bubble.innerHTML = icon('star-four');
+    let popped = false;
+    onGameTap(bubble, () => {
+      if (popped || !ppState || !ppState.running) return;
+      popped = true;
+      ppState.score += BUBBLE_BONUS_POINTS;
+      bumpScore(ppState.score);
+      buzz([15, 25, 15, 25, 30]);
+      const at = bubbleCentre(bubble, area);
+      fxBurst(area, at.x, at.y, 'var(--sun)', 14);
+      fxFloat(area, at.x, at.y - 18, `+${BUBBLE_BONUS_POINTS}`, 'gold');
+      gameTune([783.99, 987.77, 1318.5], 0.07, 'triangle', 0.15);
+      popBubble(bubble);
+    });
+    area.appendChild(bubble);
+    gameNote(1174.66, 0, 0.12, 'sine', 0.08);
+    gameLater(() => { if (!popped) { popped = true; popBubble(bubble); } }, 3600);
   }
 
-  // --- Pattern Match: Simon-says style memory game. The mechanic tested
-  // great as-is — this is a visual/audio polish pass only: elemental
-  // tiles with bold solid colours and an icon each, a chunky pressed state,
-  // and each tile now plays its own note (classic Simon-style), so a
-  // round is a little tune, not just a silent flash sequence. ---
+  async function endPowerPop() {
+    if (!ppState || !ppState.running) return;
+    const finalScore = ppState.score;
+    const startedAt = ppState.startedAt;
+    stopAllGames();
+    const best = recordBest('powerPop', finalScore);
+    const area = document.getElementById('game-area');
+    if (area) {
+      area.innerHTML = '';
+      showGameResult(area, { score: finalScore, unit: finalScore === 1 ? 'bubble point' : 'bubble points', isBest: best.isBest, prev: best.prev });
+    }
+    const timerEl = document.getElementById('game-timer');
+    if (timerEl) timerEl.textContent = '0';
+    const combo = document.getElementById('game-combo');
+    if (combo) combo.hidden = true;
+    gameRoundOver(`Final score: ${finalScore}!`);
+    await finishGameRound(finalScore, startedAt, 'Bubble Burst', 'powerPop');
+    gameRoundAllowed();
+  }
+
+  // --- Pattern Match: watch the tiles light up, then tap them back in
+  // the same order. One tile longer each round, and a little quicker as
+  // the rounds go. Each tile has its own note, so a round is a tune. ---
   let pmState = null;
   const PATTERN_TILES = [
     { emoji: 'fire', color: 'tomato', label: 'Red fire', note: 392.00 },
@@ -4915,35 +5304,45 @@
     { emoji: 'leaf', color: 'go', label: 'Green leaf', note: 587.33 },
     { emoji: 'lightning', color: 'sun', label: 'Yellow lightning', note: 783.99 }
   ];
-
-  function playPatternNote(idx) {
-    const ctx = getAudioCtx(); if (!ctx) return;
-    const tile = PATTERN_TILES[idx];
+  function patternStepMs(round) { return Math.max(320, 540 - round * 16); }
+  function flashPatternTile(idx, ms) {
+    const tile = document.querySelectorAll('.pattern-tile')[idx];
     if (!tile) return;
-    playNote(tile.note, ctx.currentTime, 0.3, 'sine', 0.22);
+    tile.classList.add('flash');
+    setTimeout(() => tile.classList.remove('flash'), ms);
+    if (PATTERN_TILES[idx]) gameNote(PATTERN_TILES[idx].note, 0, 0.3, 'sine', 0.22);
   }
-  function playPatternWrongBuzz() {
-    const ctx = getAudioCtx(); if (!ctx) return;
-    playNote(150, ctx.currentTime, 0.35, 'sawtooth', 0.14);
+  function setPatternStatus(text) {
+    const el = document.getElementById('pattern-status');
+    if (el) el.textContent = text;
+  }
+  function setPatternTurn(on) {
+    if (pmState) pmState.accepting = on;
+    const grid = document.getElementById('pattern-grid');
+    if (grid) grid.classList.toggle('your-turn', on);
+  }
+  function renderPatternDots() {
+    const el = document.getElementById('pm-dots');
+    if (!el || !pmState) return;
+    el.classList.toggle('many', pmState.sequence.length > 16);
+    el.innerHTML = pmState.sequence.map((_, i) => `<i class="${i < pmState.userIdx ? 'on' : ''}"></i>`).join('');
   }
 
   function openPatternModal() {
-    const root = document.getElementById('modal-root');
-    root.innerHTML = `
-      <div class="modal-overlay centered" id="modal-overlay">
-        <div class="modal-sheet center">
-          <h2>Pattern Match</h2>
-          <p>Watch the pattern, then tap it back. It gets longer each round!</p>
-          <div class="game-hud">
-            <span id="pattern-status">Tap Start</span>
-            <span class="game-score">Round <span id="pattern-round">0</span></span>
-          </div>
-          <div class="game-area" id="pattern-area"><div class="pattern-grid" id="pattern-grid"></div></div>
-          <button class="primary-btn" id="pattern-start-btn" style="width:100%;">Start</button>
-          <button class="link-btn" id="close-pattern-btn">Close</button>
+    openGameSheet({
+      title: 'Pattern Match',
+      desc: 'Watch the pattern, then tap it back. It gets longer each round!',
+      hud: `
+        <div class="game-hud">
+          <span id="pattern-status" aria-live="polite">Tap Start</span>
+          <span class="game-score">Round <span id="pattern-round">0</span></span>
         </div>
-      </div>
-    `;
+        <div class="pm-dots" id="pm-dots" aria-hidden="true"></div>`,
+      areaClass: 'pattern',
+      areaHtml: '<div class="pattern-grid" id="pattern-grid"></div>',
+      start: startPatternMatch,
+      end: async () => { if (pmState && pmState.running) await endPatternMatch(); }
+    });
     const grid = document.getElementById('pattern-grid');
     PATTERN_TILES.forEach((t, i) => {
       const btn = document.createElement('button');
@@ -4953,217 +5352,238 @@
       if (t.color === 'sun') btn.style.color = 'var(--ink)';
       btn.setAttribute('aria-label', t.label);
       btn.innerHTML = icon(t.emoji);
-      btn.addEventListener('click', () => onPatternTap(i));
+      onGameTap(btn, () => onPatternTap(i));
       grid.appendChild(btn);
     });
-    const finishAndClose = async () => {
-      if (pmState && pmState.running) await endPatternMatch();
-      closeModal();
-    };
-    document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') finishAndClose(); });
-    document.getElementById('close-pattern-btn').addEventListener('click', finishAndClose);
-    document.getElementById('pattern-start-btn').addEventListener('click', startPatternMatch);
   }
 
   function startPatternMatch() {
     stopAllGames();
-    const startBtn = document.getElementById('pattern-start-btn');
+    const startBtn = document.getElementById('game-start-btn');
     startBtn.disabled = true;
     startBtn.textContent = 'Playing…';
+    const area = document.getElementById('game-area');
+    area.querySelectorAll('.game-result, .fx-dot, .fx-float').forEach((el) => el.remove());
+    document.querySelectorAll('.pattern-tile').forEach((t) => t.classList.remove('wrong', 'flash'));
     pmState = { sequence: [], userIdx: 0, round: 0, running: true, accepting: false, startedAt: Date.now() };
-    document.getElementById('pattern-round').textContent = '0';
+    const descEl = document.getElementById('game-desc');
+    if (descEl) descEl.textContent = 'Watch the pattern, then tap it back. It gets longer each round!';
     nextPatternRound();
   }
 
   function nextPatternRound() {
-    if (!pmState) return;
+    if (!pmState || !pmState.running) return;
     pmState.round++;
     pmState.sequence.push(Math.floor(Math.random() * PATTERN_TILES.length));
     pmState.userIdx = 0;
-    pmState.accepting = false;
+    setPatternTurn(false);
     const roundEl = document.getElementById('pattern-round');
     if (roundEl) roundEl.textContent = String(pmState.round);
-    const statusEl = document.getElementById('pattern-status');
-    if (statusEl) statusEl.textContent = 'Watch…';
+    setPatternStatus('Watch…');
+    renderPatternDots();
     playPatternSequence();
   }
 
   function playPatternSequence() {
-    const tiles = document.querySelectorAll('.pattern-tile');
+    const round = pmState;
+    const stepMs = patternStepMs(round.round);
     let i = 0;
     const step = () => {
-      if (!pmState || !pmState.running) return;
-      if (i >= pmState.sequence.length) {
-        pmState.accepting = true;
-        const statusEl = document.getElementById('pattern-status');
-        if (statusEl) statusEl.textContent = 'Your turn!';
+      if (pmState !== round || !round.running) return;
+      if (i >= round.sequence.length) {
+        setPatternTurn(true);
+        setPatternStatus('Your turn!');
         return;
       }
-      const tile = tiles[pmState.sequence[i]];
-      if (tile) {
-        tile.classList.add('flash');
-        setTimeout(() => tile.classList.remove('flash'), 320);
-      }
-      playPatternNote(pmState.sequence[i]);
+      flashPatternTile(round.sequence[i], Math.round(stepMs * 0.62));
       i++;
-      setTimeout(step, 500);
+      gameLater(step, stepMs);
     };
-    setTimeout(step, 400);
+    gameLater(step, 450);
   }
 
   function onPatternTap(idx) {
     if (!pmState || !pmState.running || !pmState.accepting) return;
-    const tiles = document.querySelectorAll('.pattern-tile');
-    if (tiles[idx]) { tiles[idx].classList.add('flash'); setTimeout(() => tiles[idx].classList.remove('flash'), 200); }
-    playPatternNote(idx);
     const expected = pmState.sequence[pmState.userIdx];
     if (idx !== expected) {
-      pmState.accepting = false;
-      playPatternWrongBuzz();
-      endPatternMatch();
+      endPatternMatch(idx, expected);
       return;
     }
+    flashPatternTile(idx, 180);
     pmState.userIdx++;
+    renderPatternDots();
     buzz(15);
     if (pmState.userIdx >= pmState.sequence.length) {
-      pmState.accepting = false;
-      const statusEl = document.getElementById('pattern-status');
-      if (statusEl) statusEl.textContent = 'Nice! Next round…';
-      setTimeout(() => { if (pmState && pmState.running) nextPatternRound(); }, 700);
+      setPatternTurn(false);
+      setPatternStatus(randomFrom(['Nice! Next round…', 'Got it! One more…', 'Yes! Keep going…']));
+      const area = document.getElementById('game-area');
+      if (area) fxFloat(area, area.clientWidth / 2, area.clientHeight / 2, '+1', 'gold');
+      gameTune([783.99, 1046.5], 0.09, 'triangle', 0.1);
+      gameLater(nextPatternRound, 800);
     }
   }
 
-  async function endPatternMatch() {
-    const finalScore = pmState ? Math.max(0, pmState.round - 1) : 0;
-    const startedAt = pmState ? pmState.startedAt : Date.now();
-    if (pmState) pmState.running = false;
-    const startBtn = document.getElementById('pattern-start-btn');
-    if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Play again'; }
-    const statusEl = document.getElementById('pattern-status');
-    if (statusEl) statusEl.textContent = `Game over. ${finalScore} round${finalScore === 1 ? '' : 's'}!`;
-    await finishGameRound(finalScore, startedAt, 'Pattern Match', 'pattern');
+  // wrongIdx/rightIdx are set when the round ended on a wrong tap: the
+  // tile that should have been next lights up before the score shows,
+  // so the miss teaches something.
+  async function endPatternMatch(wrongIdx, rightIdx) {
+    if (!pmState || !pmState.running) return;
+    const round = pmState;
+    const finalScore = Math.max(0, round.round - 1);
+    stopAllGames();
+    setPatternTurn(false);
+    const best = recordBest('pattern', finalScore);
+    const area = document.getElementById('game-area');
+    const startBtn = document.getElementById('game-start-btn');
+    const show = () => {
+      if (pmState !== round || !area || !area.isConnected) return;
+      showGameResult(area, { score: finalScore, unit: finalScore === 1 ? 'round' : 'rounds', isBest: best.isBest, prev: best.prev });
+      setPatternStatus('Game over');
+      gameRoundOver();
+    };
+    if (wrongIdx != null) {
+      const tiles = document.querySelectorAll('.pattern-tile');
+      if (tiles[wrongIdx]) tiles[wrongIdx].classList.add('wrong');
+      fxShake(area);
+      buzz([30, 40, 30]);
+      gameNote(150, 0, 0.35, 'sawtooth', 0.12);
+      setPatternStatus('Oops! It was this one.');
+      if (startBtn) startBtn.textContent = 'Game over';
+      setTimeout(() => { if (pmState === round) flashPatternTile(rightIdx, 420); }, 450);
+      setTimeout(show, 1250);
+    } else {
+      show();
+    }
+    await finishGameRound(finalScore, round.startedAt, 'Pattern Match', 'pattern');
   }
 
-  // --- Sky Hop (was Star Smash — same "secret game" unlock system, same
-  // leaderboard field/key): a lightweight Flappy-Bird-style game. Tap
-  // anywhere in the sky to flap upward; gravity pulls you back down the
-  // rest of the time. One point per gap cleared. Uses the kid's own
-  // equipped icon as the flyer — a nice personalization touch for a
-  // "secret" reward game. The gap is deliberately generous (well over a
-  // third of the play area) so this stays fun rather than punishing on a
-  // touchscreen, and bumping the ceiling is safe — only the ground and
-  // the obstacles end the round. ---
+  // --- Sky Hop: the secret game. Tap to flap, glide through the gaps.
+  // One point per gap. The flyer is the kid's own icon. The gap is
+  // generous and the ceiling is safe; only the ground and the towers end
+  // a round. Flaps are a budget, topped up by clearing each level's goal
+  // and by the feathers floating in some gaps. The sky moves from day to
+  // sunset to night as the levels go by. ---
   let ssState = null;
-  // Retuned a second time per feedback that the bird still "drops too
-  // far" even after the first softening pass — gravity, fall speed and
-  // flap power are all down again so a missed tap costs less altitude.
+  // Tuned twice on feedback that the bird "drops too far": leave these
+  // alone unless the feel is being retested with kids.
   const SKY_GRAVITY = 780;          // px/s^2
   const SKY_FLAP_VELOCITY = -300;   // px/s (negative = up)
-  const SKY_MAX_FALL_SPEED = 400;   // px/s, caps how fast gravity can pull you down
+  const SKY_MAX_FALL_SPEED = 400;   // px/s
   const SKY_BIRD_SIZE = 34;
   const SKY_PIPE_WIDTH = 46;
   const SKY_PIPE_GAP = 130;
   const SKY_PIPE_SPEED = 110;       // px/s
-  const SKY_PIPE_INTERVAL = 1500;   // ms between obstacles
+  const SKY_PIPE_INTERVAL = 1500;   // ms between towers
   const SKY_GROUND_HEIGHT = 14;
-  // The bird's emoji glyph doesn't fill its whole 34x34 box — there's
-  // real whitespace around it — so colliding on the full box made the
-  // bird look like it hit a wall or pipe well before it visually touched
-  // one. This trims the same margin off all four sides for collision
-  // purposes only; the bird still renders at full size.
+  // The icon doesn't fill its 34px box, so collisions use a smaller box:
+  // a crash should look like a crash.
   const SKY_BIRD_HITBOX_INSET = 7;
-  // No more time cap — the round is governed by a flap budget instead
-  // (see skyLevelFlapBudget), so a skilled kid can keep going as long as
-  // they still have flaps and haven't crashed.
+  const SKY_PICKUP_SIZE = 26;
+  const SKY_PICKUP_EVERY = 3;       // a feather in every third gap
+  const SKY_PICKUP_FLAPS = 2;
 
-  // Level system: clear the goal's worth of gaps before flaps run out to
-  // level up. Leftover flaps roll into the next level's budget instead of
-  // resetting, so a strong level banks a cushion going into the next.
+  // Clear the goal's worth of gaps to level up. Leftover flaps carry
+  // over, so a good level banks a cushion for the next.
   function skyLevelGoal(level) { return 4 + (level - 1) * 2; }
   function skyLevelFlapBudget(level) { return skyLevelGoal(level) * 2 + 6; }
 
+  function skyScenery() {
+    const clouds = [[4, 12], [21, 34], [38, 8], [54, 12], [71, 34], [88, 8]].map(([l, t]) => `<i style="left:${l}%; top:${t}%;"></i>`).join('');
+    const hills = [[-3, 26], [16, 20], [30, 24], [47, 26], [66, 20], [80, 24]].map(([l, w]) => `<i style="left:${l}%; width:${w}%;"></i>`).join('');
+    return `<div class="sky-sun"></div><div class="sky-strip sky-clouds">${clouds}</div><div class="sky-strip sky-hills">${hills}</div><div class="sky-ground"></div>`;
+  }
+
   function openStarSmashModal() {
-    const root = document.getElementById('modal-root');
-    root.innerHTML = `
-      <div class="modal-overlay centered" id="modal-overlay">
-        <div class="modal-sheet center">
-          <h2>Sky Hop</h2>
-          <p id="game-desc">Tap to flap. Clear the goal before your flaps run out!</p>
-          <div class="game-hud">
-            <span aria-label="Flaps left">${icon('feather')}<span id="game-flaps">${skyLevelFlapBudget(1)}</span></span>
-            <span class="sky-level-badge" id="game-level-badge">Lv <span id="game-level">1</span></span>
-            <span class="game-score" aria-label="Score">${icon('star')}<span id="game-score">0</span></span>
-          </div>
-          <div class="sky-goal-row">Goal: <span id="game-goal-progress">0</span>/<span id="game-goal-total">${skyLevelGoal(1)}</span> gaps</div>
-          <div class="game-area sky" id="game-area" style="padding:0;">
-            <div class="sky-ground"></div>
-          </div>
-          <button class="primary-btn" id="game-start-btn" style="width:100%;">Start</button>
-          <button class="link-btn" id="close-game-btn">Close</button>
+    openGameSheet({
+      title: 'Sky Hop',
+      desc: 'Tap to flap. Clear the goal before your flaps run out!',
+      hud: `
+        <div class="game-hud">
+          <span aria-label="Flaps left" id="game-flaps-wrap">${icon('feather')}<span id="game-flaps">${skyLevelFlapBudget(1)}</span></span>
+          <span class="sky-level-badge" id="game-level-badge">Lv <span id="game-level">1</span></span>
+          <span class="game-score" aria-label="Score">${icon('star')}<span id="game-score">0</span></span>
         </div>
-      </div>
-    `;
-    const finishAndClose = async () => {
-      if (ssState && ssState.running) await endStarSmash();
-      closeModal();
-    };
-    document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') finishAndClose(); });
-    document.getElementById('close-game-btn').addEventListener('click', finishAndClose);
-    document.getElementById('game-start-btn').addEventListener('click', startStarSmash);
-    // pointerdown (not click) so a tap anywhere in the frame registers
-    // instantly, on mouse and touch alike — no 300ms click delay, and no
-    // dependency on which specific element (bird, pipe, ground, empty
-    // background) happens to be under the finger.
-    document.getElementById('game-area').addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      skyFlap();
+        <div class="sky-goal-row"><span>Goal</span><div class="sky-goalbar" aria-hidden="true"><i id="game-goalbar"></i></div><span><span id="game-goal-progress">0</span>/<span id="game-goal-total">${skyLevelGoal(1)}</span></span></div>`,
+      areaClass: 'sky',
+      areaHtml: skyScenery(),
+      start: startStarSmash,
+      end: async () => { if (ssState && ssState.running) await endStarSmash(false); }
     });
+    // pointerdown, not click, so a tap anywhere in the sky counts at once.
+    const area = document.getElementById('game-area');
+    area.addEventListener('pointerdown', (e) => { e.preventDefault(); skyFlap(); });
+    // Space or the up arrow flaps too, for keyboards and switch controls.
+    document.getElementById('modal-overlay').addEventListener('keydown', (e) => {
+      if ((e.key === ' ' || e.key === 'ArrowUp') && ssState && ssState.running && !ssState.countdownActive) { e.preventDefault(); skyFlap(); }
+    });
+  }
+
+  function skySetFlaps() {
+    const flapsEl = document.getElementById('game-flaps');
+    if (flapsEl) flapsEl.textContent = String(ssState.flapsLeft);
+    const wrap = document.getElementById('game-flaps-wrap');
+    if (wrap) wrap.classList.toggle('low', ssState.flapsLeft <= 3);
+  }
+  function skySetGoal() {
+    const goalProgEl = document.getElementById('game-goal-progress');
+    if (goalProgEl) goalProgEl.textContent = String(ssState.levelScore);
+    const goalTotalEl = document.getElementById('game-goal-total');
+    if (goalTotalEl) goalTotalEl.textContent = String(ssState.goal);
+    const bar = document.getElementById('game-goalbar');
+    if (bar) bar.style.transform = `scaleX(${Math.min(1, ssState.levelScore / ssState.goal)})`;
+  }
+  function skyPlaceBird() {
+    const tilt = Math.max(-25, Math.min(75, ssState.velocity / 8));
+    ssState.birdEl.style.transform = `translate3d(${ssState.birdX}px, ${ssState.birdY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
   }
 
   function skyFlap() {
     if (!ssState || !ssState.running || ssState.countdownActive) return;
     if (ssState.flapsLeft <= 0) { buzz(5); return; }
     ssState.flapsLeft--;
-    const flapsEl = document.getElementById('game-flaps');
-    if (flapsEl) flapsEl.textContent = String(ssState.flapsLeft);
+    skySetFlaps();
     ssState.velocity = SKY_FLAP_VELOCITY;
     buzz(12);
+    gameNote(520, 0, 0.06, 'triangle', 0.07);
+    if (!gameStill()) fxRestart(ssState.birdEl, 'flap');
+    if (ssState.flapsLeft === 0) {
+      const descEl = document.getElementById('game-desc');
+      if (descEl) descEl.textContent = 'Out of flaps! Glide as far as you can.';
+    }
   }
 
-  // "3, 2, 1, Go!" before gravity/input take effect each round. Each step
-  // is a fresh element so the pop-in keyframe replays every time.
-  function skyShowCountdownStep(area, text) {
+  // "3, 2, 1, Go!" before gravity and taps take effect. Each step is a
+  // fresh element so the pop-in plays every time.
+  function skyBanner(area, text, cls) {
     const old = area.querySelector('.game-countdown');
     if (old) old.remove();
     const el = document.createElement('div');
-    el.className = 'game-countdown';
+    el.className = 'game-countdown' + (cls ? ' ' + cls : '');
     el.textContent = text;
     area.appendChild(el);
+    return el;
   }
 
   function runSkyCountdown(area) {
     const steps = ['3', '2', '1', 'Go!'];
     let i = 0;
     const next = () => {
-      if (!ssState) return; // round was closed/cancelled mid-countdown
+      if (!ssState) return; // closed mid-countdown
       if (i < steps.length) {
-        skyShowCountdownStep(area, steps[i]);
+        skyBanner(area, steps[i]);
         buzz(10);
+        gameNote(i === steps.length - 1 ? 880 : 587.33, 0, i === steps.length - 1 ? 0.22 : 0.1, 'triangle', 0.12);
         i++;
         ssState.countdownTimeout = setTimeout(next, i === steps.length ? 450 : 550);
       } else {
         const el = area.querySelector('.game-countdown');
         if (el) el.remove();
-        if (ssState) {
-          ssState.countdownActive = false;
-          ssState.lastTime = null; // reset the physics clock so the countdown's real-world time isn't counted as a fall
-          // An automatic lift-off right as control hands over — without
-          // it, a kid who hasn't tapped yet can hit the ground well under
-          // a second after "Go!", which isn't enough reaction time. Tuned
-          // (and test-verified) to give roughly a full second of untouched
-          // safety before the ground is reached.
-          ssState.velocity = SKY_FLAP_VELOCITY * 0.8;
-        }
+        ssState.countdownActive = false;
+        ssState.lastTime = null; // the countdown's time must not count as a fall
+        // A free lift-off as control hands over, so a kid who hasn't
+        // tapped yet gets about a second before the ground.
+        ssState.velocity = SKY_FLAP_VELOCITY * 0.8;
+        area.classList.add('playing');
         const descEl = document.getElementById('game-desc');
         if (descEl) descEl.textContent = 'Tap to flap. Clear the goal before your flaps run out!';
       }
@@ -5181,10 +5601,11 @@
     if (descEl) descEl.textContent = 'Get ready…';
 
     const area = document.getElementById('game-area');
-    area.querySelectorAll('.sky-bird, .sky-pipe-top, .sky-pipe-bottom, .game-countdown').forEach(el => el.remove());
-    const rect = area.getBoundingClientRect();
-    const areaHeight = rect.height || 260;
-    const areaWidth = rect.width || 320;
+    area.querySelectorAll('.sky-bird, .sky-pipe-top, .sky-pipe-bottom, .sky-pickup, .game-countdown, .game-result, .fx-dot, .fx-float').forEach(el => el.remove());
+    area.classList.remove('playing', 'shake');
+    area.dataset.sky = '0';
+    const areaHeight = area.clientHeight || 260;
+    const areaWidth = area.clientWidth || 320;
     const birdX = Math.round(areaWidth * 0.22);
 
     const child = activeChild();
@@ -5192,26 +5613,21 @@
     const birdEl = document.createElement('div');
     birdEl.className = 'sky-bird';
     birdEl.innerHTML = iconChip(birdKey, '', 'sun');
-    birdEl.style.left = birdX + 'px';
     area.appendChild(birdEl);
 
     ssState = {
       running: true, startedAt: Date.now(), score: 0,
       birdY: areaHeight / 2 - SKY_BIRD_SIZE / 2, velocity: 0,
       birdX, areaHeight, areaWidth,
-      pipes: [], sinceSpawn: 0, lastTime: null, rafId: null, birdEl,
+      pipes: [], pipeCount: 0, sinceSpawn: 0, lastTime: null, rafId: null, birdEl,
       countdownActive: true, countdownTimeout: null, levelPulseTimeout: null,
       level: 1, levelScore: 0, goal: skyLevelGoal(1), flapsLeft: skyLevelFlapBudget(1)
     };
-    birdEl.style.top = ssState.birdY + 'px';
-    const flapsEl = document.getElementById('game-flaps');
-    if (flapsEl) flapsEl.textContent = String(ssState.flapsLeft);
+    skyPlaceBird();
+    skySetFlaps();
+    skySetGoal();
     const levelEl = document.getElementById('game-level');
     if (levelEl) levelEl.textContent = '1';
-    const goalProgEl = document.getElementById('game-goal-progress');
-    if (goalProgEl) goalProgEl.textContent = '0';
-    const goalTotalEl = document.getElementById('game-goal-total');
-    if (goalTotalEl) goalTotalEl.textContent = String(ssState.goal);
     ssState.rafId = requestAnimationFrame(skyTick);
     runSkyCountdown(area);
   }
@@ -5220,61 +5636,66 @@
     const gapMin = 24;
     const gapMax = Math.max(gapMin + 20, ssState.areaHeight - SKY_GROUND_HEIGHT - SKY_PIPE_GAP - gapMin);
     const gapTop = gapMin + Math.random() * (gapMax - gapMin);
+    const x = ssState.areaWidth + 8;
 
     const topEl = document.createElement('div');
     topEl.className = 'sky-pipe-top';
     topEl.style.width = SKY_PIPE_WIDTH + 'px';
     topEl.style.height = gapTop + 'px';
-    topEl.style.left = ssState.areaWidth + 'px';
 
     const bottomEl = document.createElement('div');
     bottomEl.className = 'sky-pipe-bottom';
     bottomEl.style.width = SKY_PIPE_WIDTH + 'px';
     bottomEl.style.height = Math.max(0, ssState.areaHeight - SKY_GROUND_HEIGHT - gapTop - SKY_PIPE_GAP) + 'px';
-    bottomEl.style.left = ssState.areaWidth + 'px';
 
+    const pipe = { x, gapTop, passed: false, topEl, bottomEl, pickup: null };
+    ssState.pipeCount++;
+    if (ssState.pipeCount % SKY_PICKUP_EVERY === 0) {
+      const el = document.createElement('div');
+      el.className = 'sky-pickup';
+      el.innerHTML = iconChip('feather', '', 'paper');
+      // Not dead centre: a feather is worth a small detour.
+      const y = gapTop + 14 + Math.random() * (SKY_PIPE_GAP - SKY_PICKUP_SIZE - 28);
+      pipe.pickup = { el, y, taken: false };
+      area.appendChild(el);
+    }
     area.appendChild(topEl);
     area.appendChild(bottomEl);
-    ssState.pipes.push({ x: ssState.areaWidth, gapTop, passed: false, topEl, bottomEl });
+    ssState.pipes.push(pipe);
+    skyPlacePipe(pipe);
+  }
+  function skyPlacePipe(pipe) {
+    const t = `translate3d(${pipe.x.toFixed(1)}px, 0, 0)`;
+    pipe.topEl.style.transform = t;
+    pipe.bottomEl.style.transform = t;
+    if (pipe.pickup && !pipe.pickup.taken) {
+      pipe.pickup.el.style.transform = `translate3d(${(pipe.x + (SKY_PIPE_WIDTH - SKY_PICKUP_SIZE) / 2).toFixed(1)}px, ${pipe.pickup.y.toFixed(1)}px, 0)`;
+    }
   }
 
-  function playSkyPoint() {
-    const ctx = getAudioCtx(); if (!ctx) return;
-    playNote(880, ctx.currentTime, 0.12, 'sine', 0.16);
-  }
-
-  function playSkyLevelUp() {
-    const ctx = getAudioCtx(); if (!ctx) return;
-    const t = ctx.currentTime;
-    playNote(660, t, 0.1, 'sine', 0.14);
-    playNote(880, t + 0.09, 0.1, 'sine', 0.16);
-    playNote(1174.66, t + 0.18, 0.16, 'sine', 0.18);
-  }
-
-  // Reached the goal before running out of flaps: level up rather than
-  // stop. Goal gets harder, and the new level's whole flap budget is
-  // added on top of whatever's left — never a reset — so banking extra
-  // flaps in one level pays off in the next.
-  function skyLevelUp() {
+  // Goal reached with flaps to spare: level up, don't stop. The new
+  // level's flaps are added to what's left, never a reset.
+  function skyLevelUp(area) {
     ssState.level++;
     ssState.levelScore = 0;
     ssState.goal = skyLevelGoal(ssState.level);
     ssState.flapsLeft += skyLevelFlapBudget(ssState.level);
     const levelEl = document.getElementById('game-level');
     if (levelEl) levelEl.textContent = String(ssState.level);
-    const flapsEl = document.getElementById('game-flaps');
-    if (flapsEl) flapsEl.textContent = String(ssState.flapsLeft);
-    const goalProgEl = document.getElementById('game-goal-progress');
-    if (goalProgEl) goalProgEl.textContent = '0';
-    const goalTotalEl = document.getElementById('game-goal-total');
-    if (goalTotalEl) goalTotalEl.textContent = String(ssState.goal);
+    skySetFlaps();
+    skySetGoal();
     const badgeEl = document.getElementById('game-level-badge');
     if (badgeEl) {
       badgeEl.classList.add('pulse');
       ssState.levelPulseTimeout = setTimeout(() => { badgeEl.classList.remove('pulse'); }, 520);
     }
+    if (area) {
+      area.dataset.sky = String((ssState.level - 1) % 4);
+      const banner = skyBanner(area, `Level ${ssState.level}!`, 'banner');
+      gameLater(() => banner.remove(), 900);
+    }
     buzz([10, 40, 10, 40, 20]);
-    playSkyLevelUp();
+    gameTune([660, 880, 1174.66], 0.09, 'sine', 0.16);
   }
 
   function skyTick(now) {
@@ -5287,17 +5708,11 @@
 
     ssState.velocity = Math.min(SKY_MAX_FALL_SPEED, ssState.velocity + SKY_GRAVITY * dt);
     ssState.birdY += ssState.velocity * dt;
-    // maxY/minY are expressed in terms of the inset hitbox, not the full
-    // visual box — see SKY_BIRD_HITBOX_INSET.
     const maxY = ssState.areaHeight - SKY_GROUND_HEIGHT - SKY_BIRD_SIZE + SKY_BIRD_HITBOX_INSET;
     const minY = -SKY_BIRD_HITBOX_INSET;
     if (ssState.birdY <= minY) { ssState.birdY = minY; ssState.velocity = 0; } // ceiling: a safe bump, not a crash
-    if (ssState.birdY >= maxY) { ssState.birdY = maxY; endStarSmash(); return; } // ground: that's a crash
-    if (ssState.birdEl) {
-      ssState.birdEl.style.top = ssState.birdY + 'px';
-      const tilt = Math.max(-25, Math.min(75, ssState.velocity / 8));
-      ssState.birdEl.style.transform = `rotate(${tilt}deg)`;
-    }
+    if (ssState.birdY >= maxY) { ssState.birdY = maxY; skyPlaceBird(); endStarSmash(true); return; } // ground: that's a crash
+    skyPlaceBird();
 
     const area = document.getElementById('game-area');
     ssState.sinceSpawn += dt * 1000;
@@ -5306,42 +5721,50 @@
       if (area) skySpawnPipe(area);
     }
 
+    const hitLeft = ssState.birdX + SKY_BIRD_HITBOX_INSET;
+    const hitRight = ssState.birdX + SKY_BIRD_SIZE - SKY_BIRD_HITBOX_INSET;
+    const hitTop = ssState.birdY + SKY_BIRD_HITBOX_INSET;
+    const hitBottom = ssState.birdY + SKY_BIRD_SIZE - SKY_BIRD_HITBOX_INSET;
+
     for (let i = ssState.pipes.length - 1; i >= 0; i--) {
       const pipe = ssState.pipes[i];
       pipe.x -= SKY_PIPE_SPEED * dt;
-      pipe.topEl.style.left = pipe.x + 'px';
-      pipe.bottomEl.style.left = pipe.x + 'px';
+      skyPlacePipe(pipe);
+
+      const p = pipe.pickup;
+      if (p && !p.taken) {
+        const px = pipe.x + (SKY_PIPE_WIDTH - SKY_PICKUP_SIZE) / 2;
+        // A generous reach: brushing past a feather should count.
+        if (px < hitRight + 6 && px + SKY_PICKUP_SIZE > hitLeft - 6 && p.y < hitBottom + 6 && p.y + SKY_PICKUP_SIZE > hitTop - 6) {
+          p.taken = true;
+          p.el.remove();
+          ssState.flapsLeft += SKY_PICKUP_FLAPS;
+          skySetFlaps();
+          fxBurst(area, px + SKY_PICKUP_SIZE / 2, p.y + SKY_PICKUP_SIZE / 2, '#fff', 6);
+          fxFloat(area, px + SKY_PICKUP_SIZE / 2, p.y, `+${SKY_PICKUP_FLAPS} flaps`, 'gold');
+          gameTune([987.77, 1318.5], 0.06, 'sine', 0.12);
+          buzz(15);
+        }
+      }
 
       if (!pipe.passed && pipe.x + SKY_PIPE_WIDTH < ssState.birdX) {
         pipe.passed = true;
         ssState.score++;
         ssState.levelScore++;
-        const scoreEl = document.getElementById('game-score');
-        if (scoreEl) scoreEl.textContent = String(ssState.score);
-        playSkyPoint();
-        if (ssState.levelScore >= ssState.goal) {
-          skyLevelUp();
-        } else {
-          const goalProgEl = document.getElementById('game-goal-progress');
-          if (goalProgEl) goalProgEl.textContent = String(ssState.levelScore);
-        }
+        bumpScore(ssState.score);
+        fxFloat(area, ssState.birdX + SKY_BIRD_SIZE / 2, ssState.birdY - 6, '+1');
+        gameNote(880, 0, 0.12, 'sine', 0.16);
+        if (ssState.levelScore >= ssState.goal) skyLevelUp(area);
+        else skySetGoal();
       }
 
-      // Same inset hitbox applied horizontally, so a pipe edge has to
-      // actually reach the bird's visible pixels, not its full box.
-      const hitLeft = ssState.birdX + SKY_BIRD_HITBOX_INSET;
-      const hitRight = ssState.birdX + SKY_BIRD_SIZE - SKY_BIRD_HITBOX_INSET;
-      const hitTop = ssState.birdY + SKY_BIRD_HITBOX_INSET;
-      const hitBottom = ssState.birdY + SKY_BIRD_SIZE - SKY_BIRD_HITBOX_INSET;
-      const horizontalOverlap = pipe.x < hitRight && pipe.x + SKY_PIPE_WIDTH > hitLeft;
-      if (horizontalOverlap) {
-        const hitsTop = hitTop < pipe.gapTop;
-        const hitsBottom = hitBottom > pipe.gapTop + SKY_PIPE_GAP;
-        if (hitsTop || hitsBottom) { endStarSmash(); return; }
+      if (pipe.x < hitRight && pipe.x + SKY_PIPE_WIDTH > hitLeft) {
+        if (hitTop < pipe.gapTop || hitBottom > pipe.gapTop + SKY_PIPE_GAP) { endStarSmash(true); return; }
       }
 
-      if (pipe.x + SKY_PIPE_WIDTH < -10) {
+      if (pipe.x + SKY_PIPE_WIDTH < -12) {
         pipe.topEl.remove(); pipe.bottomEl.remove();
+        if (p && !p.taken) p.el.remove();
         ssState.pipes.splice(i, 1);
       }
     }
@@ -5349,17 +5772,36 @@
     ssState.rafId = requestAnimationFrame(skyTick);
   }
 
-  async function endStarSmash() {
-    const finalScore = ssState ? ssState.score : 0;
-    const finalLevel = ssState ? ssState.level : 1;
-    const startedAt = ssState ? ssState.startedAt : Date.now();
+  async function endStarSmash(crashed) {
+    if (!ssState || !ssState.running) return;
+    const round = ssState;
+    const finalScore = round.score;
     stopAllGames();
-    const startBtn = document.getElementById('game-start-btn');
-    if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Play again'; }
-    const descEl = document.getElementById('game-desc');
-    if (descEl) descEl.textContent = `Nice flying! Level ${finalLevel}, ${finalScore} gap${finalScore === 1 ? '' : 's'} cleared.`;
+    const best = recordBest('starSmash', finalScore);
+    const area = document.getElementById('game-area');
+    if (area) area.classList.remove('playing');
+    const show = () => {
+      if (ssState !== round || !area || !area.isConnected) return;
+      showGameResult(area, {
+        score: finalScore, unit: finalScore === 1 ? 'gap cleared' : 'gaps cleared',
+        line: `Level ${round.level}`, isBest: best.isBest, prev: best.prev
+      });
+      gameRoundOver(`Nice flying! Level ${round.level}, ${finalScore} gap${finalScore === 1 ? '' : 's'} cleared.`);
+    };
     buzz([15, 30, 15]);
-    await finishGameRound(finalScore, startedAt, 'Sky Hop', 'starSmash');
+    if (crashed && area && !gameStill()) {
+      round.birdEl.classList.add('crash');
+      fxShake(area);
+      fxBurst(area, round.birdX + SKY_BIRD_SIZE / 2, round.birdY + SKY_BIRD_SIZE / 2, '#fff', 8);
+      gameNote(220, 0, 0.18, 'triangle', 0.12);
+      gameNote(147, 0.12, 0.25, 'triangle', 0.12);
+      const startBtn = document.getElementById('game-start-btn');
+      if (startBtn) startBtn.textContent = 'Game over';
+      setTimeout(show, 700);
+    } else {
+      show();
+    }
+    await finishGameRound(finalScore, round.startedAt, 'Sky Hop', 'starSmash');
   }
 
   // ---------------------------------------------------------------------
@@ -5725,12 +6167,13 @@
   // No uniqueness guarantee on the removed cells — this is a casual
   // in-app puzzle, not a puzzle-purist tool, and any valid completion
   // (not necessarily matching the original solution) counts as solved.
-  function makeSudokuPuzzle() {
+  const SUDOKU_LEVELS = { easy: 36, medium: 46, hard: 52 };
+  function makeSudokuPuzzle(holes) {
     const solution = makeSudokuSolution();
     const puzzle = solution.map(row => row.slice());
     const positions = [...Array(81).keys()];
     for (let i = positions.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[positions[i], positions[j]] = [positions[j], positions[i]]; }
-    for (let i = 0; i < 46; i++) { const p = positions[i]; puzzle[Math.floor(p / 9)][p % 9] = 0; }
+    for (let i = 0; i < holes; i++) { const p = positions[i]; puzzle[Math.floor(p / 9)][p % 9] = 0; }
     const given = puzzle.map(row => row.map(v => v !== 0));
     return { puzzle, given };
   }
@@ -5756,9 +6199,10 @@
     return conflicts;
   }
 
-  function newSudokuGame() {
-    const { puzzle, given } = makeSudokuPuzzle();
-    sudokuState = { grid: puzzle.map(r => r.slice()), given, selected: null };
+  function newSudokuGame(level) {
+    const lv = SUDOKU_LEVELS[level] ? level : ((sudokuState && sudokuState.level) || 'medium');
+    const { puzzle, given } = makeSudokuPuzzle(SUDOKU_LEVELS[lv]);
+    sudokuState = { grid: puzzle.map(r => r.slice()), given, selected: null, level: lv, solved: false };
   }
 
   function openParentSudokuModal() {
@@ -5768,13 +6212,13 @@
       <div class="modal-overlay centered" id="modal-overlay">
         <div class="modal-sheet center">
           <h2>Sudoku</h2>
-          <p id="sudoku-status">Tap a square, then tap a number.</p>
+          <p id="sudoku-status" aria-live="polite">Tap a square, then tap a number.</p>
           <div class="sudoku-grid" id="sudoku-grid"></div>
           <div class="sudoku-pad" id="sudoku-pad"></div>
-          <div style="display:flex; gap:8px; width:100%;">
-            <button class="ghost-btn" id="sudoku-new-btn" style="flex:1;">New puzzle</button>
-            <button class="link-btn" id="close-sudoku-btn">Close</button>
+          <div class="tab-row" id="sudoku-levels" role="group" aria-label="New puzzle">
+            ${Object.keys(SUDOKU_LEVELS).map((k) => `<button class="ghost-btn${sudokuState.level === k ? ' on' : ''}" data-level="${k}" aria-pressed="${sudokuState.level === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}
           </div>
+          <button class="link-btn" id="close-sudoku-btn">Close</button>
         </div>
       </div>
     `;
@@ -5782,19 +6226,23 @@
     renderSudokuPad();
     document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
     document.getElementById('close-sudoku-btn').addEventListener('click', closeModal);
-    document.getElementById('sudoku-new-btn').addEventListener('click', () => {
-      newSudokuGame();
+    document.querySelectorAll('#sudoku-levels button').forEach((btn) => btn.addEventListener('click', () => {
+      newSudokuGame(btn.dataset.level);
+      document.querySelectorAll('#sudoku-levels button').forEach((b) => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
       renderSudokuGrid();
       renderSudokuPad();
       const statusEl = document.getElementById('sudoku-status');
-      if (statusEl) statusEl.textContent = 'Tap a square, then tap a number.';
-    });
+      if (statusEl) statusEl.textContent = 'New puzzle. Tap a square, then tap a number.';
+    }));
   }
 
   function renderSudokuGrid() {
     const wrap = document.getElementById('sudoku-grid');
     if (!wrap || !sudokuState) return;
     const conflicts = sudokuConflicts(sudokuState.grid);
+    const sel = sudokuState.selected;
+    const selValue = sel ? sudokuState.grid[sel[0]][sel[1]] : 0;
+    wrap.classList.toggle('solved', !!sudokuState.solved);
     let html = '';
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
@@ -5803,20 +6251,25 @@
         const isSelected = sudokuState.selected && sudokuState.selected[0] === r && sudokuState.selected[1] === c;
         const isConflict = conflicts.has(r + ',' + c);
         const cls = ['sudoku-cell'];
+        // Light up the row, column and box of the chosen square, and every
+        // copy of its number, so the eye knows where to look.
+        if (sel && !isSelected && (sel[0] === r || sel[1] === c || (Math.floor(sel[0] / 3) === Math.floor(r / 3) && Math.floor(sel[1] / 3) === Math.floor(c / 3)))) cls.push('peer');
+        if (selValue && v === selValue && !isSelected) cls.push('same');
         if (isGiven) cls.push('given');
         if (isSelected) cls.push('selected');
         if (isConflict) cls.push('conflict');
         if (r % 3 === 0) cls.push('box-top');
         if (c % 3 === 0) cls.push('box-left');
-        html += `<button type="button" class="${cls.join(' ')}" data-r="${r}" data-c="${c}">${v || ''}</button>`;
+        html += `<button type="button" class="${cls.join(' ')}" data-r="${r}" data-c="${c}" aria-label="Row ${r + 1}, column ${c + 1}, ${v || 'empty'}${isGiven ? ', fixed' : ''}${isConflict ? ', clashes' : ''}">${v || ''}</button>`;
       }
     }
     wrap.innerHTML = html;
     wrap.querySelectorAll('.sudoku-cell').forEach((cell) => {
       cell.addEventListener('click', () => {
-        if (cell.classList.contains('given')) return;
         sudokuState.selected = [Number(cell.dataset.r), Number(cell.dataset.c)];
         renderSudokuGrid();
+        const again = wrap.querySelector(`[data-r="${cell.dataset.r}"][data-c="${cell.dataset.c}"]`);
+        if (again) again.focus({ preventScroll: true });
       });
     });
   }
@@ -5824,7 +6277,9 @@
   function renderSudokuPad() {
     const wrap = document.getElementById('sudoku-pad');
     if (!wrap) return;
-    wrap.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="sudoku-pad-btn" data-n="${n}">${n}</button>`).join('')
+    const counts = {};
+    if (sudokuState) sudokuState.grid.forEach((row) => row.forEach((v) => { counts[v] = (counts[v] || 0) + 1; }));
+    wrap.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="sudoku-pad-btn${counts[n] >= 9 ? ' used' : ''}" data-n="${n}">${n}</button>`).join('')
       + `<button type="button" class="sudoku-pad-btn erase" data-n="0" aria-label="Erase">${icon('x')}</button>`;
     wrap.querySelectorAll('.sudoku-pad-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -5832,8 +6287,10 @@
         const [r, c] = sudokuState.selected;
         if (sudokuState.given[r][c]) return;
         sudokuState.grid[r][c] = Number(btn.dataset.n);
-        renderSudokuGrid();
+        sudokuState.solved = false;
         checkSudokuWin();
+        renderSudokuGrid();
+        renderSudokuPad();
       });
     });
   }
@@ -5843,6 +6300,10 @@
     if (!full || sudokuConflicts(sudokuState.grid).size > 0) return;
     const statusEl = document.getElementById('sudoku-status');
     if (statusEl) statusEl.textContent = 'Solved! Nice work.';
+    if (!sudokuState.solved) {
+      sudokuState.solved = true;
+      burstFullScreen(40);
+    }
   }
 
   // --- Four in a Row: an original take on the drop-a-disc, get-4-in-a-row
@@ -5854,7 +6315,7 @@
   let frState = null;
 
   function frEmptyBoard() { return Array.from({ length: 6 }, () => Array(7).fill(0)); }
-  function newFourInRowGame() { frState = { grid: frEmptyBoard(), turn: 1, over: false, winner: null, winCells: [] }; }
+  function newFourInRowGame() { frState = { grid: frEmptyBoard(), turn: 1, over: false, winner: null, winCells: [], last: null }; }
   function frDropRow(grid, col) { for (let r = 5; r >= 0; r--) if (grid[r][col] === 0) return r; return -1; }
   function frValidCols(grid) { const res = []; for (let c = 0; c < 7; c++) if (grid[0][c] === 0) res.push(c); return res; }
 
@@ -5897,7 +6358,8 @@
       <div class="modal-overlay centered" id="modal-overlay">
         <div class="modal-sheet center">
           <h2>Four in a Row</h2>
-          <p id="fr-status">Your move. Tap a column.</p>
+          <p id="fr-status" aria-live="polite">Your move. Tap a column.</p>
+          <div class="fr-legend" aria-hidden="true"><span><i></i>You</span><span><i class="p2"></i>The app</span></div>
           <div class="fr-board" id="fr-board"></div>
           <div style="display:flex; gap:8px; width:100%;">
             <button class="ghost-btn" id="fr-new-btn" style="flex:1;">New game</button>
@@ -5920,21 +6382,24 @@
   function renderFourInRowBoard() {
     const wrap = document.getElementById('fr-board');
     if (!wrap || !frState) return;
-    const { grid, winCells } = frState;
+    const { grid, winCells, last } = frState;
     let html = '';
     for (let c = 0; c < 7; c++) {
-      html += `<div class="fr-col" data-c="${c}">`;
+      const mine = grid.filter((row) => row[c] === 1).length, theirs = grid.filter((row) => row[c] === 2).length;
+      html += `<button type="button" class="fr-col" data-c="${c}" aria-label="Column ${c + 1}: ${mine} of yours, ${theirs} of the app's${grid[0][c] ? ', full' : ''}">`;
       for (let r = 0; r < 6; r++) {
         const v = grid[r][c];
         const isWin = (winCells || []).some(([wr, wc]) => wr === r && wc === c);
-        html += `<div class="fr-cell${v === 1 ? ' p1' : ''}${v === 2 ? ' p2' : ''}${isWin ? ' win' : ''}"></div>`;
+        const isLast = last && last[0] === r && last[1] === c;
+        html += `<div class="fr-cell${v === 1 ? ' p1' : ''}${v === 2 ? ' p2' : ''}${isWin ? ' win' : ''}${isLast ? ' drop' : ''}"${isLast ? ` style="--r:${r + 1};"` : ''}></div>`;
       }
-      html += `</div>`;
+      html += `</button>`;
     }
     wrap.innerHTML = html;
     wrap.querySelectorAll('.fr-col').forEach((colEl) => {
       colEl.addEventListener('click', () => frHandleMove(Number(colEl.dataset.c)));
     });
+    frState.last = null; // the drop plays once, not on every redraw
   }
 
   function frHandleMove(col) {
@@ -5943,11 +6408,13 @@
     const r = frDropRow(grid, col);
     if (r < 0) return; // column full
     grid[r][col] = 1;
+    frState.last = [r, col];
     const win = frCheckWin(grid, r, col, 1);
     if (win) {
       frState.over = true; frState.winner = 1; frState.winCells = win;
       renderFourInRowBoard();
       setFourInRowStatus('You win!');
+      burstFullScreen(40);
       return;
     }
     if (frValidCols(grid).length === 0) { frState.over = true; renderFourInRowBoard(); setFourInRowStatus("It's a draw. The board is full."); return; }
@@ -5959,6 +6426,7 @@
       const aiCol = frPickAiMove(grid);
       const ar = frDropRow(grid, aiCol);
       grid[ar][aiCol] = 2;
+      frState.last = [ar, aiCol];
       const aiWin = frCheckWin(grid, ar, aiCol, 2);
       if (aiWin) {
         frState.over = true; frState.winner = 2; frState.winCells = aiWin;
@@ -5970,7 +6438,7 @@
       frState.turn = 1;
       renderFourInRowBoard();
       setFourInRowStatus('Your move. Tap a column.');
-    }, 500);
+    }, 650);
   }
 
   const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;

@@ -319,6 +319,183 @@ await scenario('removing a ticked mission still lets the day finish', '?free', a
   assert.equal(log.logs['2027-02-03'].allDoneCelebrated, true);
 });
 
+// ---- Games. Played the way a kid would: by what is on the screen. ----
+async function kidWithGames(page, edit) {
+  await setUp(page);
+  await page.evaluate(([familyPath, edit]) => {
+    const fam = window.__db.get(familyPath);
+    const kid = fam.children[fam.activeChildId];
+    if (edit.rules) kid.gameSettings = edit.rules;
+    window.__db.set(familyPath, fam);
+    if (edit.points) window.__db.set(`${familyPath}/childLogs/${fam.activeChildId}`, { logs: {}, totalPoints: edit.points });
+    window.__fake.save();
+  }, [FAMILY, edit]);
+  await page.reload();
+  await page.waitForSelector('.task-card');
+  await page.click('#kid-view-btn');
+  await page.click('#game-btn');
+}
+const kidLog = async (page) => { const fam = await db(page, FAMILY); return db(page, `${FAMILY}/childLogs/${fam.activeChildId}`); };
+const tap = (page, sel) => page.locator(sel).first().dispatchEvent('pointerdown');
+
+await scenario('Bubble Burst: only the match scores, the clock ends it, and the parent limit holds', '', async (page, shot) => {
+  await kidWithGames(page, {});
+  assert.equal(await page.locator('#pick-starsmash-btn').count(), 0, 'the secret game stays hidden until it is earned');
+  await page.click('#pick-powerpop-btn');
+  await page.click('#game-start-btn');
+  const target = () => page.getAttribute('#game-target-card', 'data-target');
+  for (let i = 0; i < 12; i++) {
+    const t = await target();
+    assert.ok(await page.locator(`.game-bubble[data-emoji="${t}"]:not(.popping)`).count(), 'there is always a matching bubble to find');
+    await tap(page, `.game-bubble[data-emoji="${t}"]:not(.popping)`);
+    await page.clock.runFor(450);
+  }
+  assert.equal(await page.textContent('#game-score'), '14', '12 pops, plus one extra for each 5 in a row');
+  const wrong = `.game-bubble:not(.popping):not(.bonus):not([data-emoji="${await target()}"])`;
+  await tap(page, wrong);
+  assert.equal(await page.textContent('#game-score'), '14', 'a wrong bubble scores nothing and costs nothing');
+  assert.equal(await page.isHidden('#game-combo'), true, 'but it ends the run');
+  for (let i = 0; i < 20 && !(await page.locator('.game-bubble.bonus').count()); i++) await page.clock.runFor(1000);
+  await shot('20-bubble-burst');
+  await tap(page, '.game-bubble.bonus');
+  assert.equal(await page.textContent('#game-score'), '17', 'the gold bubble is worth 3');
+  await page.clock.runFor(4000);
+  assert.equal(await page.locator('.game-bubble.bonus').count(), 0);
+  await page.clock.runFor(60000);
+  await page.waitForSelector('.game-result');
+  assert.match(await page.textContent('.game-result'), /New best!\s*17\s*bubble points/);
+  await shot('21-bubble-result');
+  const log = await kidLog(page);
+  assert.equal(log.totalPoints, 17, 'game points land on the kid');
+  assert.equal(log.bestScores.powerPop, 17);
+  assert.ok(log.logs['2027-02-03'].gameMinutesUsed >= 1);
+  assert.equal(await page.isDisabled('#game-start-btn'), true, "today's minute is used: no second round");
+  assert.match(await page.textContent('#game-desc'), /used up for today/);
+  // 17 points is a level-up with a new icon: that offer comes after the round, on top of the result.
+  await page.clock.runFor(3000);
+  await page.click('#skip-icon-btn');
+  await page.click('#close-game-btn');
+  await page.click('#game-btn');
+  await page.waitForSelector('text=Not yet');
+});
+
+await scenario('Pattern Match: repeat the pattern, and a miss shows the right tile', '', async (page, shot) => {
+  await kidWithGames(page, { rules: { unlockMode: 'always', dailyMinutesLimit: 0 } });
+  await page.click('#pick-pattern-btn');
+  // Write down each tile as it lights up while the app is showing the pattern.
+  await page.evaluate(() => {
+    window.__seen = [];
+    new MutationObserver((changes) => changes.forEach((m) => {
+      const watching = document.getElementById('pattern-status').textContent.startsWith('Watch');
+      if (watching && m.target.classList.contains('flash') && !m.oldValue.includes('flash')) window.__seen.push([...m.target.parentNode.children].indexOf(m.target));
+    })).observe(document.getElementById('pattern-grid'), { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+  });
+  await page.click('#game-start-btn');
+  const watch = async () => {
+    for (let i = 0; i < 300 && !(await page.locator('.pattern-grid.your-turn').count()); i++) await page.clock.runFor(100);
+    return page.evaluate(() => window.__seen.splice(0));
+  };
+  await tap(page, '.pattern-tile');
+  assert.equal(await page.textContent('#pattern-status'), 'Watch…', 'taps while the pattern plays are ignored');
+  for (let round = 1; round <= 3; round++) {
+    const seq = await watch();
+    assert.equal(seq.length, round, `round ${round} shows ${round} tiles`);
+    for (const i of seq) await page.locator('.pattern-tile').nth(i).dispatchEvent('pointerdown');
+    assert.equal(await page.locator('#pm-dots i.on').count(), round);
+  }
+  const seq = await watch();
+  await shot('22-pattern-match');
+  await page.locator('.pattern-tile').nth((seq[0] + 1) % 4).dispatchEvent('pointerdown');
+  assert.match(await page.textContent('#pattern-status'), /It was this one/);
+  await page.clock.runFor(500);
+  assert.equal(await page.locator('.pattern-tile').nth(seq[0]).evaluate((el) => el.classList.contains('flash')), true, 'the tile that was next lights up');
+  await page.clock.runFor(1500);
+  assert.match(await page.textContent('.game-result'), /3\s*rounds/);
+  assert.equal((await kidLog(page)).bestScores.pattern, 3);
+  // A second, worse round keeps the best and says so.
+  await page.click('#game-start-btn');
+  const again = await watch();
+  await page.locator('.pattern-tile').nth((again[0] + 1) % 4).dispatchEvent('pointerdown');
+  await page.clock.runFor(2000);
+  assert.match(await page.textContent('.game-result'), /0\s*rounds\s*Your best: 3/);
+  assert.equal(await page.locator('.game-result-stamp').count(), 0);
+  const log = await kidLog(page);
+  assert.equal(log.bestScores.pattern, 3);
+  assert.equal(log.totalPoints, 3);
+  await page.click('#close-game-btn');
+  await page.click('#game-btn');
+  assert.match(await page.textContent('#pick-pattern-btn'), /3$/, 'the game list shows the best score');
+});
+
+await scenario('Sky Hop: earned at level 15, flaps are counted, the ground ends the round', '', async (page, shot) => {
+  await kidWithGames(page, { rules: { unlockMode: 'always', dailyMinutesLimit: 0 }, points: 200 });
+  await page.click('#pick-starsmash-btn');
+  // The same towers every run, so this test flies the same course each time.
+  await page.evaluate(() => { let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; });
+  await page.click('#game-start-btn');
+  await tap(page, '#game-area');
+  assert.equal(await page.textContent('#game-flaps'), '14', 'no flaps are spent during the countdown');
+  await page.clock.runFor(2300);
+  assert.equal(await page.locator('.game-countdown').count(), 0);
+  const birdY = () => page.locator('.sky-bird').evaluate((el) => parseFloat(/translate3d\([-\d.]+px, ([-\d.]+)px/.exec(el.style.transform)[1]));
+  // Fly: flap whenever the flyer drops below the middle of the next gap.
+  let cleared = 0, lastY = 0;
+  for (let frame = 0; frame < 900 && cleared < 2; frame++) {
+    await page.clock.runFor(34);
+    const s = await page.evaluate(() => {
+      const area = document.getElementById('game-area');
+      const at = (el) => /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(el.style.transform).slice(1).map(Number);
+      const [bx, by] = at(area.querySelector('.sky-bird'));
+      const next = [...area.querySelectorAll('.sky-pipe-top')].map((el) => ({ x: at(el)[0], gapTop: parseFloat(el.style.height) })).filter((p) => p.x + 46 > bx - 4).sort((a, b) => a.x - b.x)[0];
+      return { by, aim: next ? next.gapTop + 78 : area.clientHeight / 2, score: Number(document.getElementById('game-score').textContent) };
+    });
+    cleared = s.score;
+    if (s.by + 17 > s.aim && s.by - lastY > -2) await tap(page, '#game-area');
+    lastY = s.by;
+  }
+  assert.equal(cleared, 2, 'a steady flyer clears the towers');
+  assert.equal(await page.textContent('#game-goal-progress'), '2');
+  assert.ok(Number(await page.textContent('#game-flaps')) < 14);
+  await shot('23-sky-hop');
+  const before = await birdY();
+  await page.clock.runFor(400);
+  assert.ok((await birdY()) > before, 'without a tap the flyer falls');
+  await page.clock.runFor(4000);
+  await page.waitForSelector('.game-result');
+  assert.match(await page.textContent('.game-result'), /gaps? cleared\s*Level 1/);
+  assert.ok((await kidLog(page)).bestScores.starSmash >= 2);
+  assert.equal(await page.isEnabled('#game-start-btn'), true);
+  // Sound off is remembered.
+  await page.click('#game-sound-btn');
+  assert.equal(await page.getAttribute('#game-sound-btn', 'aria-pressed'), 'false');
+  await page.click('#close-game-btn');
+  await page.click('#game-btn');
+  await page.click('#pick-powerpop-btn');
+  assert.equal(await page.getAttribute('#game-sound-btn', 'aria-pressed'), 'false');
+});
+
+await scenario("the parent's own games: Four in a Row answers back, Sudoku takes a number", '', async (page, shot) => {
+  await setUp(page);
+  await page.click('#parent-games-btn');
+  await page.click('#pick-four-in-row-btn');
+  await page.locator('.fr-col').nth(3).click();
+  await page.clock.runFor(1000);
+  assert.equal(await page.locator('.fr-cell.p1').count(), 1);
+  assert.equal(await page.locator('.fr-cell.p2').count(), 1, 'the app plays its turn');
+  assert.match(await page.textContent('#fr-status'), /Your move/);
+  await shot('24-four-in-a-row');
+  await page.click('#close-fr-btn');
+  await page.click('#parent-games-btn');
+  await page.click('#pick-sudoku-btn');
+  await page.click('#sudoku-levels [data-level="easy"]');
+  assert.equal(await page.locator('.sudoku-cell.given').count(), 45, 'easy leaves 45 numbers showing');
+  await page.locator('.sudoku-cell:not(.given)').first().click();
+  assert.equal(await page.locator('.sudoku-cell.peer').count(), 20, 'the row, column and box light up');
+  await page.locator('.sudoku-pad-btn[data-n="5"]').click();
+  assert.equal(await page.textContent('.sudoku-cell.selected'), '5');
+  await shot('25-sudoku');
+});
+
 await browser.close();
 await stop();
 console.log(`${passed} passed${process.exitCode ? ', with failures' : ''}`);

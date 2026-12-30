@@ -29,6 +29,7 @@ A gamified daily routine app for kids who need help with timetables and planning
 - Load no code from the web. Everything is bundled (Apple 2.5.2).
 - Missions can be every day, school days or weekends (`days` on a mission). Always go through `tasksFor(child, day)`, never `child.tasks`, when the question is "what's on that day".
 - Free plan: one kid, 10 missions, fully editable, with tick celebrations (`freeCelebrations`). Purchases, outside links and support go through `parentalGate`.
+- Games: all three kid games share one kit in `product/app.html` (`openGameSheet`, `gameNote`, `fxBurst`, `showGameResult`, `recordBest`). Every round start goes through `gameRoundAllowed()` so the parent's Game rules hold. Effects must respect `gameCalm()` (Calm Celebrations) and `gameStill()` (reduce motion). Sky Hop's physics numbers were tuned with kids: don't change them casually.
 - No third-party analytics or ads (Apple Kids Category 1.3).
 - Keep Tim's family routine app (its own GitHub repo and Firebase project, named in the tim-os context file) out of every change.
 - Public pages and repo files never use the family app's name. The working public name is PowerUp Kids.
