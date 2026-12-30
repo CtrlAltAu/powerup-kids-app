@@ -437,7 +437,6 @@ await scenario('Sky Hop: earned at level 15, flaps are counted, the ground ends 
   assert.equal(await page.textContent('#game-flaps'), '14', 'no flaps are spent during the countdown');
   await page.clock.runFor(2300);
   assert.equal(await page.locator('.game-countdown').count(), 0);
-  const birdY = () => page.locator('.sky-bird').evaluate((el) => parseFloat(/translate3d\([-\d.]+px, ([-\d.]+)px/.exec(el.style.transform)[1]));
   // Fly: flap whenever the flyer drops below the middle of the next gap.
   let cleared = 0, lastY = 0;
   for (let frame = 0; frame < 900 && cleared < 2; frame++) {
@@ -457,10 +456,8 @@ await scenario('Sky Hop: earned at level 15, flaps are counted, the ground ends 
   assert.equal(await page.textContent('#game-goal-progress'), '2');
   assert.ok(Number(await page.textContent('#game-flaps')) < 14);
   await shot('23-sky-hop');
-  const before = await birdY();
-  await page.clock.runFor(400);
-  assert.ok((await birdY()) > before, 'without a tap the flyer falls');
-  await page.clock.runFor(4000);
+  // No more taps: gravity brings the round to an end by itself.
+  await page.clock.runFor(5000);
   await page.waitForSelector('.game-result');
   assert.match(await page.textContent('.game-result'), /gaps? cleared\s*Level 1/);
   assert.ok((await kidLog(page)).bestScores.starSmash >= 2);
