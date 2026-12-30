@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 
 const fake = (f) => resolve('test/fakes', f);
 const native = Object.fromEntries(['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/haptics',
-  '@capacitor/local-notifications', '@capacitor/share', '@capacitor/splash-screen', '@revenuecat/purchases-capacitor'].map((m) => [m, fake('native.js')]));
+  '@capacitor/local-notifications', '@capacitor/share', '@capacitor/splash-screen', '@capacitor-community/text-to-speech', '@revenuecat/purchases-capacitor'].map((m) => [m, fake('native.js')]));
 const firebase = { 'firebase/app': fake('firebase.js'), 'firebase/auth': fake('firebase.js'), 'firebase/firestore': fake('firebase.js') };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 

@@ -613,6 +613,39 @@
   .theme-opt .chip { width: 34px; height: 34px; border-radius: 10px; border-width: 2px; }
   .theme-opt.selected { background: var(--cobalt); color: #fff; }
 
+  /* ---------- Tours: the parent's guided setup and the kid's cards ---------- */
+  .tour-progress { display: flex; gap: 6px; width: 100%; }
+  .tour-progress span { flex: 1; height: 8px; border-radius: var(--r-pill); background: var(--cloud); border: 2px solid var(--ink); }
+  .tour-progress span.done { background: var(--go); }
+  .tour-progress span.on { background: var(--sun); }
+  .tour-fit { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .tour-fit-row { display: flex; align-items: center; gap: 8px; background: var(--cloud); border-radius: var(--r-chip); padding: 6px 8px; }
+  .tour-fit-row input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--cobalt); flex-shrink: 0; }
+  .tour-fit-row .tour-fit-title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--fs-sm); }
+  .tour-fit-row input[type="time"] { width: 122px; flex-shrink: 0; padding: 6px 8px; font-size: 16px; margin: 0; }
+  .tour-fit-row.off .tour-fit-title { text-decoration: line-through; color: var(--ink-soft); }
+  .tour-fit-row.off .chip, .tour-fit-row.off input[type="time"] { opacity: 0.35; }
+  .modal-sheet p.tour-note { font-size: var(--fs-sm); }
+  .modal-sheet p.tour-note.warn { color: var(--tomato-text); font-weight: 700; }
+  .tour-demo { width: 100%; text-align: left; flex-shrink: 0; }
+  .kid-tour-sheet { gap: var(--sp-3); }
+  .kid-tour-sheet h2 { font-size: 30px; line-height: 1.15; }
+  .modal-sheet.kid-tour-sheet p { font-size: 21px; line-height: 1.35; font-weight: 600; color: var(--ink); min-height: 2.7em; max-width: 18ch; }
+  .kid-tour-art { width: 100%; min-height: 112px; display: flex; align-items: center; justify-content: center; }
+  .kid-tour-art > .chip.xl { width: 96px; height: 96px; border-radius: 28px; animation: bubbleIn 0.3s cubic-bezier(.3,1.5,.6,1); }
+  .kid-tour-read { align-self: flex-end; --lip: 3px; padding: 6px 14px; font-size: var(--fs-md); }
+  .kid-tour-read[aria-pressed="true"] { background: var(--sun); }
+  .kid-tour-nav { display: flex; gap: 10px; width: 100%; }
+  .kid-tour-nav .primary-btn { flex: 1; min-height: 60px; font-size: 22px; }
+  .kid-tour-nav .ghost-btn { min-height: 60px; width: 64px; padding: 0; justify-content: center; }
+  .kid-tour-bar { display: flex; align-items: center; gap: 5px; width: 82%; padding: 5px; background: var(--cloud); border: var(--bw) solid var(--ink); border-radius: var(--r-pill); }
+  .kid-tour-bar i { flex: 1; height: 22px; border-radius: var(--r-pill); background: var(--sun); animation: barFill 0.5s ease backwards; }
+  .kid-tour-bar i:nth-child(2) { animation-delay: 0.25s; }
+  .kid-tour-bar i:nth-child(3) { animation-delay: 0.5s; }
+  .kid-tour-bar i.off { background: var(--paper); animation: none; }
+  @keyframes barFill { from { background: var(--paper); } }
+  #kid-tour-btn { align-self: center; margin-top: var(--sp-2); }
+
   /* ---------- Mini-games ---------- */
   .game-head { display: flex; align-items: center; justify-content: center; width: 100%; position: relative; min-height: 40px; }
   .game-sound-btn { position: absolute; right: 0; top: 0; }
@@ -1066,6 +1099,7 @@
 
       <!-- The two things a parent needs mid-day. Everything else lives in
            the parent menu (gear icon). -->
+      <button class="link-btn kid-only" id="kid-tour-btn">How it works</button>
       <div class="quick-actions parent-only">
         <button class="ghost-btn" id="kid-view-btn"><span data-icon="hand-heart"></span>Hand to kid</button>
         <button class="ghost-btn" id="edit-tasks-btn"><span data-icon="edit"></span>Edit missions</button>
@@ -1126,7 +1160,7 @@
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     doc, getDoc, setDoc, writeBatch, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
     isNative, platform, buzz, remindersAllowed, askForReminders, syncReminders, clearReminders, notifyNow,
-    openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing,
+    openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing, canSpeak, speak, stopSpeaking,
     ROUTINES, buildTasks, DAY_CHOICES, tasksOn
   } from "./vendor/app.js";
 
@@ -1843,6 +1877,14 @@
     if (sessionRole === 'kid') setActiveChild(viewing, { persist: false });
     showScreen('app');
     if (isNewFamily || (snap.exists() && snap.data().setupPending)) openSetup();
+    else if (snap.exists() && snap.data().tourPending && sessionRole === 'parent') {
+      // The tour was left part-way. Pick it up once the family has loaded.
+      const wait = setInterval(() => {
+        if (!activeChild()) return;
+        clearInterval(wait);
+        if (familyData.tourPending && isParent() && !document.getElementById('modal-root').children.length) openSetup('fit');
+      }, 100);
+    }
   });
   hideSplash();
 
@@ -2022,6 +2064,7 @@
   function render() {
     const child = activeChild();
     if (!child) return;
+    if (sessionRole === 'kid') setTimeout(maybeStartKidTour, 0);
 
     if (sessionRole === 'parent') {
       renderDailyRecap();
@@ -5844,6 +5887,7 @@
 
           <div class="menu-group mg-account">
             <div class="menu-group-label">Account</div>
+            <button class="ghost-btn left" id="menu-tour-btn">${icon('compass')}Show me around</button>
             <button class="ghost-btn left" id="show-tips-btn">${icon('lightbulb')}Tips for helping your kid</button>
             <button class="ghost-btn left" id="enable-reminders-btn">${icon('bell')}Turn on reminders</button>
             ${billing.available ? `<button class="ghost-btn left" id="menu-premium-btn">${icon('star')}${isPremium() ? 'Manage Premium' : 'See Premium'}</button>` : ''}
@@ -5867,6 +5911,7 @@
     document.getElementById('menu-report-btn').addEventListener('click', () => { closeModal(); openReportGate(); });
     document.getElementById('menu-link-code-btn').addEventListener('click', () => { closeModal(); openLinkCodeModal(); });
 
+    document.getElementById('menu-tour-btn').addEventListener('click', () => { closeModal(); openSetup('try'); });
     document.getElementById('show-tips-btn').addEventListener('click', () => { closeModal(); openOnboardingTipsModal(); });
     document.getElementById('enable-reminders-btn').addEventListener('click', async () => {
       const answer = await askForReminders();
@@ -5979,21 +6024,52 @@
   }
 
   // ---------------------------------------------------------------------
-  // First-run setup: the kid's name and icon, then a starter routine. Ends
-  // with a real list on screen, inside a minute.
+  // Guided setup: the parent's tutorial. It doesn't describe the app, it
+  // has the parent set it up for real, one small step at a time: name the
+  // kid, pick the hard part of the day, fit the list to their day, try a
+  // tick the way the kid will, set the game rules, then hand it over.
+  // After the list is built every step can be skipped, and "Show me
+  // around" in the parent menu plays the second half again.
+  //   from: undefined = brand new, 'fit' = came back part-way, 'try' = replay
   // ---------------------------------------------------------------------
-  function openSetup() {
+  function openSetup(from) {
     const root = document.getElementById('modal-root');
-    const childId = familyData ? familyData.activeChildId : null;
+    const replay = from === 'try';
+    const kid = () => activeChild();
     let name = '';
     let chosenIcon = STARTER_EMOJI[0];
     let picked = ['morning'];
-    const sheet = (html) => { root.innerHTML = `<div class="modal-overlay centered" id="modal-overlay"><div class="modal-sheet">${html}</div></div>`; };
+    const steps = (replay ? ['try', 'games', 'hand'] : ['name', 'routine', 'fit', 'try', 'games', 'hand']).filter((s) => s !== 'games' || isPremium());
+    const sheet = (step, html) => {
+      const at = steps.indexOf(step);
+      root.innerHTML = `<div class="modal-overlay centered" id="modal-overlay"><div class="modal-sheet tour-sheet" data-step="${step}">
+        <div class="tour-progress" role="img" aria-label="Step ${at + 1} of ${steps.length}">${steps.map((_, i) => `<span class="${i < at ? 'done' : i === at ? 'on' : ''}"></span>`).join('')}</div>
+        ${html}</div></div>`;
+      const skip = document.getElementById('setup-skip');
+      if (skip) skip.addEventListener('click', () => finish());
+    };
+    const skipLink = `<button class="link-btn" id="setup-skip">${replay ? 'Close' : 'Skip the tour'}</button>`;
+    const stepFns = { name: stepName, routine: stepRoutine, fit: stepFit, try: stepTry, games: stepGames, hand: stepHand };
+    const next = (step) => stepFns[steps[steps.indexOf(step) + 1]]();
+
+    async function finish(then) {
+      if (familyData.tourPending) { delete familyData.tourPending; await saveFamily(); }
+      closeModal();
+      render();
+      if (then === 'hand') {
+        setKidView(activeChildId);
+        render();
+        return;
+      }
+      if (then === 'code') { openLinkCodeModal(); return; }
+      document.getElementById('kid-detail-block').scrollIntoView({ block: 'start' });
+      if (!replay && billing.available && !isPremium()) openUpgradeModal('Try everything free, then decide.');
+    }
 
     function stepName() {
-      sheet(`
-        <h2>Who's this for?</h2>
-        <p>A first name or nickname is plenty. Let them pick the icon.</p>
+      sheet('name', `
+        <h2>Let's set up your kid's day</h2>
+        <p>Two minutes, and you'll build it as you go. First: who's this for? A first name or nickname is plenty. Let them pick the icon.</p>
         <label class="field-label" for="setup-name">Your kid's name</label>
         <input class="field-input" id="setup-name" maxlength="20" autocomplete="off" placeholder="First name or nickname" value="${escapeAttr(name)}">
         <div class="emoji-grid" id="setup-icons"></div>
@@ -6019,9 +6095,9 @@
     }
 
     function stepRoutine() {
-      sheet(`
-        <h2>Which part of the day is hardest?</h2>
-        <p>Pick one or two to start. You can change every step later.</p>
+      sheet('routine', `
+        <h2>Which part of ${escapeHtml(name)}'s day is hardest?</h2>
+        <p>Pick one or two to start. We'll build a list from them, and you can change every step.</p>
         <div class="theme-grid" id="setup-routines" style="grid-template-columns:1fr;">
           ${ROUTINES.map((x) => `<button type="button" class="theme-opt${picked.includes(x.id) ? ' selected' : ''}" aria-pressed="${picked.includes(x.id)}" data-id="${x.id}" style="flex-direction:row; justify-content:flex-start; text-align:left;">${iconChip(x.icon)}<span>${x.label}<span class="txt">${x.hint}</span></span></button>`).join('')}
         </div>
@@ -6046,33 +6122,268 @@
       showSchoolRow();
       document.getElementById('setup-back').addEventListener('click', stepName);
       document.getElementById('setup-done').addEventListener('click', async () => {
-        const child = familyData.children[childId || familyData.activeChildId];
+        const child = kid();
         child.name = name;
         child.emoji = chosenIcon;
         child.tasks = buildTasks(picked, makeId, document.getElementById('setup-school-only').checked);
         delete familyData.setupPending;
+        familyData.tourPending = true; // a parent who closes the app here picks the tour up again next time
         await saveFamily();
         render();
-        stepReady(child);
+        stepFit();
       });
     }
 
-    function stepReady(child) {
-      sheet(`
-        <div class="sheet-head">${iconChip('check-fat', 'lg', 'go')}<div><h2>${escapeHtml(child.name)}'s list is ready</h2><p>${child.tasks.length} missions, starting ${formatTime(child.tasks[0].time)}.${tasksFor(child).length < child.tasks.length ? ' School ones show Monday to Friday.' : ''}</p></div></div>
-        <ul class="info-list">
-          <li>${iconChip('hand-heart', 'sm', 'pink')}<div><strong>Sharing your phone?</strong><span class="txt">Tap "Hand to kid" under the list. They can tick things off but not change anything.</span></div></li>
-          <li>${iconChip('device-mobile', 'sm', 'cobalt')}<div><strong>They have their own device?</strong><span class="txt">Get a sign-in code from the parent menu.</span></div></li>
-        </ul>
-        <button class="primary-btn" id="setup-finish" style="width:100%;">Show me</button>`);
-      document.getElementById('setup-finish').addEventListener('click', () => {
-        closeModal();
-        document.getElementById('kid-detail-block').scrollIntoView({ block: 'start' });
-        if (billing.available && !isPremium()) openUpgradeModal('Try everything free, then decide.');
+    // The starter list is a guess. Here the parent makes it true: untick
+    // what doesn't apply and set the real times, before the kid ever sees it.
+    function stepFit() {
+      const child = kid();
+      sheet('fit', `
+        <div class="sheet-head">${iconChip('check-fat', 'lg', 'go')}<div><h2>${escapeHtml(child.name)}'s list is built</h2><p>Now make it fit. Untick anything that isn't for ${escapeHtml(child.name)}, and set the times to match your day.</p></div></div>
+        <div class="tour-fit" id="tour-fit">
+          ${child.tasks.map((t) => `
+            <div class="tour-fit-row" data-task="${t.id}">
+              <input type="checkbox" checked aria-label="Keep ${escapeAttr(t.title)}">
+              ${iconChip(t.emoji, 'sm')}
+              <span class="tour-fit-title">${escapeHtml(t.title)}</span>
+              <input type="time" class="field-input" value="${escapeAttr(t.time || '')}" aria-label="Time for ${escapeAttr(t.title)}">
+            </div>`).join('')}
+        </div>
+        <p class="tour-note" id="tour-fit-note">${child.tasks.some((t) => t.days === 'school') ? 'School ones show Monday to Friday. ' : ''}You can add your own missions any time with "Edit missions".</p>
+        <button class="primary-btn" id="tour-next" style="width:100%;">That's their day</button>
+        ${skipLink}`);
+      root.querySelectorAll('.tour-fit-row input[type="checkbox"]').forEach((box) => box.addEventListener('change', () => box.closest('.tour-fit-row').classList.toggle('off', !box.checked)));
+      document.getElementById('tour-next').addEventListener('click', async () => {
+        const rows = [...root.querySelectorAll('.tour-fit-row')];
+        const keep = rows.filter((r) => r.querySelector('input[type="checkbox"]').checked);
+        if (!keep.length) {
+          const note = document.getElementById('tour-fit-note');
+          note.textContent = 'Keep at least one mission to start with.';
+          note.classList.add('warn');
+          return;
+        }
+        const now = kid(); // the saved copy may have been refreshed since this step opened
+        const byId = Object.fromEntries(now.tasks.map((t) => [t.id, t]));
+        now.tasks = keep.map((r) => {
+          const t = byId[r.dataset.task];
+          const time = r.querySelector('input[type="time"]').value;
+          return time ? { ...t, time } : t;
+        }).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+        await saveFamily();
+        render();
+        next('fit');
       });
     }
-    stepName();
+
+    // A practice mission that looks exactly like the real thing. Nothing
+    // here is saved: it is only so the parent has felt a tick before they
+    // explain it to their kid.
+    function stepTry() {
+      const child = kid();
+      const first = child.tasks[0] || { title: 'Get dressed', emoji: 'lightning', time: '07:00' };
+      sheet('try', `
+        <h2>Try it the way ${escapeHtml(child.name)} will</h2>
+        <p id="tour-try-text" aria-live="polite">This is a practice mission. Tap its box.</p>
+        <div class="task-card tour-demo" id="tour-demo">
+          <button type="button" class="task-hit" aria-pressed="false" aria-label="Practice mission: ${escapeAttr(first.title)}"></button>
+          ${iconChip(first.emoji, 'lg')}
+          <div class="task-info">
+            <div class="task-meta">${first.time ? `<span class="time-tag">${formatTime(first.time)}</span>` : ''}</div>
+            <div class="task-title">${escapeHtml(first.title)}</div>
+          </div>
+          <button type="button" class="help-btn" id="tour-demo-help" aria-label="Practice: ask for help">${icon('hand-palm')}</button>
+          <div class="check-circle" aria-hidden="true">${icon('check-fat')}</div>
+        </div>
+        <ul class="info-list">
+          <li>${iconChip('check-fat', 'sm', 'go')}<div><strong>The box</strong><span class="txt">One tap when it's done. The list starts fresh every morning.</span></div></li>
+          <li>${iconChip('hand-palm', 'sm', 'tomato')}<div><strong>The hand</strong><span class="txt">For when they're stuck. It puts a flag on your screen. Tap it now to see.</span></div></li>
+        </ul>
+        <button class="primary-btn" id="tour-next" style="width:100%;">Next</button>
+        ${skipLink}`);
+      const card = document.getElementById('tour-demo');
+      const text = document.getElementById('tour-try-text');
+      card.querySelector('.task-hit').addEventListener('click', (e) => {
+        const done = !card.classList.contains('completed');
+        card.classList.toggle('completed', done);
+        e.currentTarget.setAttribute('aria-pressed', String(done));
+        document.getElementById('tour-demo-help').classList.toggle('hidden', done);
+        if (!done) { text.textContent = 'Unticked. A second tap undoes a tick, so mistakes are easy to fix.'; return; }
+        buzz(30);
+        if (isPremium() || CONFIG.freeCelebrations) {
+          playTaskChime();
+          const box = card.getBoundingClientRect();
+          spawnConfetti(box.right - 40, box.top + box.height / 2, 14);
+        }
+        text.textContent = `That's it. ${child.name} gets that sound and a cheer for every tick.`;
+      });
+      document.getElementById('tour-demo-help').addEventListener('click', (e) => {
+        const on = !e.currentTarget.classList.contains('active');
+        e.currentTarget.classList.toggle('active', on);
+        card.classList.toggle('needs-help', on);
+        text.textContent = on ? `${child.name} would now see "Waiting for a grown-up", and you'd see the flag.` : 'Flag cleared.';
+      });
+      document.getElementById('tour-next').addEventListener('click', () => next('try'));
+    }
+
+    // Game rules, set once here so the first day doesn't start with an argument.
+    function stepGames() {
+      const child = kid();
+      const gs = gameSettingsFor(child);
+      const minuteChoices = [2, 5, 10, 15];
+      let minutes = minuteChoices.includes(gs.dailyMinutesLimit) ? gs.dailyMinutesLimit : 5;
+      sheet('games', `
+        <div class="sheet-head">${iconChip('game-controller', 'lg', 'cobalt')}<div><h2>Games are the reward</h2><p>Three short games live behind the controller button. You decide when they open and for how long.</p></div></div>
+        <label class="field-label" for="tour-game-mode">Games open</label>
+        <select class="field-input" id="tour-game-mode">
+          <option value="afterTasks">After 3 missions are done</option>
+          <option value="always">Any time</option>
+        </select>
+        <span class="field-label" id="tour-minutes-label">Minutes a day</span>
+        <div class="tab-row" role="group" aria-labelledby="tour-minutes-label" id="tour-minutes">
+          ${minuteChoices.map((m) => `<button type="button" class="ghost-btn${m === minutes ? ' on' : ''}" data-min="${m}" aria-pressed="${m === minutes}">${m}</button>`).join('')}
+        </div>
+        <p class="tour-note">Change these any time: parent menu, then Game rules.</p>
+        <button class="primary-btn" id="tour-next" style="width:100%;">Save the rules</button>
+        ${skipLink}`);
+      const mode = document.getElementById('tour-game-mode');
+      mode.value = gs.unlockMode === 'always' && child.gameSettings ? 'always' : 'afterTasks';
+      root.querySelectorAll('#tour-minutes button').forEach((b) => b.addEventListener('click', () => {
+        minutes = Number(b.dataset.min);
+        root.querySelectorAll('#tour-minutes button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      }));
+      document.getElementById('tour-next').addEventListener('click', async () => {
+        kid().gameSettings = { ...gs, unlockMode: mode.value, tasksRequired: mode.value === 'afterTasks' ? 3 : gs.tasksRequired, dailyMinutesLimit: minutes };
+        await saveFamily();
+        next('games');
+      });
+    }
+
+    function stepHand() {
+      const child = kid();
+      const n = escapeHtml(child.name);
+      sheet('hand', `
+        <h2>Last step: hand it to ${n}</h2>
+        <p>${n} gets a short tour of their own, with big words and a read-aloud button. Where will they use it?</p>
+        <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+          <button class="ghost-btn pick-game-btn" id="tour-hand-now">${iconChip('hand-heart', 'lg', 'pink')}<span class="pick-text"><strong>On this phone, now</strong><span class="sub">It locks to ${n}'s list. To get back, tap the lock and answer a sum.</span></span></button>
+          <button class="ghost-btn pick-game-btn" id="tour-own-device">${iconChip('device-mobile', 'lg', 'cobalt')}<span class="pick-text"><strong>On their own phone or tablet</strong><span class="sub">Get a sign-in code to type in on their device.</span></span></button>
+        </div>
+        <button class="link-btn" id="setup-finish">${replay ? 'Close' : 'Later. Show me my screen.'}</button>`);
+      document.getElementById('tour-hand-now').addEventListener('click', () => finish('hand'));
+      document.getElementById('tour-own-device').addEventListener('click', () => finish('code'));
+      document.getElementById('setup-finish').addEventListener('click', () => finish());
+    }
+
+    stepFns[steps.includes(from) ? from : steps[0]]();
   }
+
+  // ---------------------------------------------------------------------
+  // The kid's tour: six cards, a few big words on each, and a "Read to
+  // me" button that speaks them with the device's own voice. Two of the
+  // cards are for doing, not reading: a practice box to tick and a
+  // practice hand to tap. It plays once per kid on each device, and
+  // "How it works" under the list plays it again.
+  // ---------------------------------------------------------------------
+  function kidTourSeen(childId) {
+    try { if (localStorage.getItem('pk-kid-tour-' + childId)) return true; } catch (e) { /* private mode */ }
+    return !!(childLogsData && childLogsData.kidTourDone);
+  }
+  function maybeStartKidTour() {
+    if (sessionRole !== 'kid') return;
+    const child = activeChild();
+    if (!child || !childLogsData || (familyData && familyData.setupPending)) return;
+    if (document.getElementById('modal-root').children.length || document.getElementById('gate-overlay')) return;
+    if (kidTourSeen(child.id)) return;
+    openKidTour();
+  }
+  let readAloud = false;
+  try { readAloud = localStorage.getItem('pk-read-aloud') === 'on'; } catch (e) { /* stays off */ }
+
+  function openKidTour() {
+    const child = activeChild();
+    if (!child) return;
+    const root = document.getElementById('modal-root');
+    const cards = [
+      { art: iconChip(child.emoji, 'xl'), title: `Hi ${child.name}!`, text: 'This is your list for today.' },
+      { demo: 'tick', title: 'Finished one?', text: 'Tap the box.', after: 'Yes! Just like that.' },
+      { demo: 'help', title: 'Need help?', text: 'Tap the hand. A grown-up will come.', after: 'Good. Help is on the way.' },
+      { art: `<div class="kid-tour-bar"><i></i><i></i><i></i><i class="off"></i><span class="power-cap">${icon('lightning')}</span></div>`, title: 'Fill your power bar', text: 'Do them all to fill it up.' },
+      isPremium() ? { art: iconChip('game-controller', 'xl', 'cobalt'), title: 'Game time', text: 'Do your missions. Then tap this to play.' } : null,
+      { art: iconChip('star', 'xl', 'sun'), title: "You're ready!", text: 'Off you go.' }
+    ].filter(Boolean);
+    let at = 0;
+    const done = () => {
+      stopSpeaking();
+      try { localStorage.setItem('pk-kid-tour-' + child.id, '1'); } catch (e) { /* shows again next time, no harm */ }
+      if (childLogsData && !childLogsData.kidTourDone) { childLogsData.kidTourDone = true; saveChildLogs().catch(() => {}); }
+      closeModal();
+    };
+    const say = (card, extra) => { if (readAloud && canSpeak()) speak(extra || `${card.title} ${card.text}`); };
+    const demoCard = (kind) => `
+      <div class="task-card tour-demo" id="kid-tour-demo">
+        <button type="button" class="task-hit" aria-label="Practice mission"${kind === 'tick' ? '' : ' tabindex="-1" style="pointer-events:none;"'}></button>
+        ${iconChip('tooth', 'lg', 'orange')}
+        <div class="task-info"><div class="task-title">Brush teeth</div></div>
+        ${kind === 'help' ? `<button type="button" class="help-btn" id="kid-tour-hand" aria-label="Practice: ask for help">${icon('hand-palm')}</button>` : ''}
+        <div class="check-circle" aria-hidden="true">${icon('check-fat')}</div>
+      </div>`;
+    function show() {
+      const card = cards[at];
+      const last = at === cards.length - 1;
+      root.innerHTML = `
+        <div class="modal-overlay centered" id="modal-overlay">
+          <div class="modal-sheet center kid-tour-sheet" id="kid-tour">
+            ${canSpeak() ? `<button class="ghost-btn kid-tour-read" id="kid-tour-read" type="button" aria-pressed="${readAloud}"><svg class="i" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${SOUND_ICONS.on}</svg>Read to me</button>` : ''}
+            <div class="kid-tour-art">${card.demo ? demoCard(card.demo) : card.art}</div>
+            <h2>${escapeHtml(card.title)}</h2>
+            <p id="kid-tour-text" aria-live="polite">${escapeHtml(card.text)}</p>
+            <div class="dots" role="img" aria-label="Card ${at + 1} of ${cards.length}">${cards.map((_, i) => `<span class="${i === at ? 'on' : ''}"></span>`).join('')}</div>
+            <div class="kid-tour-nav">
+              ${at > 0 ? `<button class="ghost-btn" id="kid-tour-back" aria-label="Back">${icon('arrow-left')}</button>` : ''}
+              <button class="primary-btn${last ? ' go' : ''}" id="kid-tour-next">${last ? "Let's go!" : 'Next'}</button>
+            </div>
+            ${last ? '' : '<button class="link-btn" id="kid-tour-skip">Skip</button>'}
+          </div>
+        </div>`;
+      document.getElementById('kid-tour-next').addEventListener('click', () => { if (last) done(); else { at++; show(); } });
+      const back = document.getElementById('kid-tour-back');
+      if (back) back.addEventListener('click', () => { at--; show(); });
+      const skip = document.getElementById('kid-tour-skip');
+      if (skip) skip.addEventListener('click', done);
+      const read = document.getElementById('kid-tour-read');
+      if (read) read.addEventListener('click', () => {
+        readAloud = !readAloud;
+        try { localStorage.setItem('pk-read-aloud', readAloud ? 'on' : 'off'); } catch (e) { /* not kept */ }
+        read.setAttribute('aria-pressed', String(readAloud));
+        if (readAloud) say(card); else stopSpeaking();
+      });
+      const textEl = document.getElementById('kid-tour-text');
+      const practised = () => { textEl.textContent = card.after; buzz(30); say(card, card.after); };
+      const demo = document.getElementById('kid-tour-demo');
+      if (card.demo === 'tick') {
+        demo.querySelector('.task-hit').addEventListener('click', () => {
+          if (demo.classList.contains('completed')) return;
+          demo.classList.add('completed');
+          if (isPremium() || CONFIG.freeCelebrations) {
+            playTaskChime();
+            if (!child.calmCelebrations) { const box = demo.getBoundingClientRect(); spawnConfetti(box.right - 40, box.top + box.height / 2, 14); }
+          }
+          practised();
+        });
+      }
+      if (card.demo === 'help') {
+        document.getElementById('kid-tour-hand').addEventListener('click', (e) => {
+          if (e.currentTarget.classList.contains('active')) return;
+          e.currentTarget.classList.add('active');
+          demo.classList.add('needs-help');
+          practised();
+        });
+      }
+      say(card);
+    }
+    show();
+  }
+  document.getElementById('kid-tour-btn').addEventListener('click', openKidTour);
 
   // ---------------------------------------------------------------------
   // Phone odds and ends

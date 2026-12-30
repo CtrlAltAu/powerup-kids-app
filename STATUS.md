@@ -6,6 +6,7 @@ _Last updated: 2026-12-30 by Claude_
 - Second pass (30 Dec) added: school-day and weekend missions, tick celebrations on the free plan, store screenshots (`store/`), a launch-list box on the landing page, `npm run stats`, accessibility fixes, and a two-device test against the real database rules.
 - That test found and fixed: a new sign-in code did not cut off old devices until they reloaded; removing a ticked mission could stop the day ever reading "all done"; a tablet left on overnight kept yesterday's reminders state.
 - Games pass (30 Dec): Bubble Burst, Pattern Match, Sky Hop and the two parent games were rebuilt on one shared kit (one sheet layout, sound with a mute button, effects, end-of-round card, personal bests in `bestScores` on the kid's log). The parent's daily game limit now also stops "Play again". Game tests are in `test/app.test.mjs`.
+- Tutorials (30 Dec): sign-up now runs a guided setup (`openSetup`): name, routine, fit the list, practice tick, game rules, hand over. `tourPending` on the family doc resumes it; parent menu > "Show me around" replays it. Kids get a six-card tour (`openKidTour`) once per kid per device, with read-aloud (`speak` in `src/platform.js`, plugin `@capacitor-community/text-to-speech`).
 - Devices linked during the beta keep working after the rules deploy, until a new code is made for that kid.
 
 ## Next
@@ -21,9 +22,11 @@ _Last updated: 2026-12-30 by Claude_
 - Lawyer review of `privacy.html` and `terms.html`.
 
 ## Not tested yet
+- Read-aloud on a real iPhone and Android phone (the voice, and whether Australian English is installed).
 - Real purchases, real push of reminders on a phone, and `release.yml`: they need the store accounts.
 
 ## Recent changes
+- 2026-12-30: tutorials. Guided setup for parents, kid tour with read-aloud, 3 new app scenarios (24 in all).
 - 2026-12-30: games polish. New look and sound for all five games, gold bonus bubble, feathers and changing sky in Sky Hop, Sudoku levels, level capped at 1000, new-icon offer waits for a round to end, short-phone layout. 4 new app scenarios (21 in all).
 - 2026-12-30: second pass (see Now).
 - 2026-12-23: store-ready build.

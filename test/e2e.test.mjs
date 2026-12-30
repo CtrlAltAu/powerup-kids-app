@@ -55,7 +55,7 @@ async function newFamily(page) {
   await page.fill('#setup-name', 'Ava');
   await page.click('#setup-next');
   await page.click('#setup-done');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
   await page.waitForSelector('.task-card');
   const familyId = await admin(async (db) => (await getDocs(collection(db, 'families'))).docs[0].id);
   const family = await read(`families/${familyId}`);
@@ -83,6 +83,8 @@ async function joinAsKid(page, code) {
   await page.fill('#kid-code-input', code);
   await page.click('#kid-submit-btn');
   await page.waitForSelector('.task-card');
+  // A device's first sight of a kid opens their tour. Step past it.
+  await page.locator('#kid-tour-skip').click({ timeout: 5000 }).catch(() => {});
 }
 const card = (page, title) => page.locator('.task-card', { hasText: title });
 

@@ -8,6 +8,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Purchases } from '@revenuecat/purchases-capacitor';
 import { CONFIG } from './config.js';
 import { planReminders } from './reminders.js';
@@ -24,6 +25,36 @@ export function buzz(pattern) {
   }
   if (Array.isArray(pattern)) quiet(Haptics.notification({ type: NotificationType.Success }));
   else quiet(Haptics.impact({ style: pattern > 25 ? ImpactStyle.Medium : ImpactStyle.Light }));
+}
+
+// --- Read aloud, for the kid's tour. The words are spoken by the device's
+// own voice. In a browser only voices that live on the device are used, so
+// nothing a kid sees is ever sent anywhere to be turned into speech.
+function webVoice() {
+  if (typeof speechSynthesis === 'undefined') return null;
+  const voices = speechSynthesis.getVoices().filter((v) => v.localService && /^en/i.test(v.lang));
+  return voices.find((v) => /^en[-_]AU/i.test(v.lang)) || voices.find((v) => v.default) || voices[0] || null;
+}
+if (!isNative && typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices(); // some browsers load the list on first ask
+export function canSpeak() { return isNative || !!webVoice(); }
+export function stopSpeaking() {
+  if (isNative) { quiet(TextToSpeech.stop()); return; }
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+export function speak(text) {
+  stopSpeaking();
+  if (isNative) {
+    const say = (lang) => TextToSpeech.speak({ text, lang, rate: 0.9 });
+    quiet(say('en-AU').catch(() => say('en-US')));
+    return;
+  }
+  const voice = webVoice();
+  if (!voice) return;
+  const line = new SpeechSynthesisUtterance(text);
+  line.voice = voice;
+  line.lang = voice.lang;
+  line.rate = 0.9;
+  speechSynthesis.speak(line);
 }
 
 // --- Mission reminders. These fire with the app closed and need no server.

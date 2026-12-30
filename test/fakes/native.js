@@ -17,6 +17,7 @@ export const LocalNotifications = {
 };
 export const Share = { share: async (o) => { log.shared.push(o.files); } };
 export const SplashScreen = { hide: async () => {} };
+export const TextToSpeech = { speak: async ({ text }) => { (log.spoken = log.spoken || []).push(text); }, stop: async () => {} };
 const info = () => ({ entitlements: { active: log.owns ? { premium: {} } : {} }, managementURL: null });
 const pack = (identifier, priceString, pricePerMonthString) => ({ product: { identifier, priceString, pricePerMonthString, introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7, cycles: 1 }, defaultOption: { freePhase: { billingPeriod: { unit: 'DAY', value: 7 } } } } });
 export const Purchases = {

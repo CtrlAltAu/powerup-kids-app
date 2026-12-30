@@ -53,7 +53,7 @@ async function setUp(page, name = 'Ava') {
   await page.fill('#setup-name', name);
   await page.click('#setup-next');
   await page.click('#setup-done');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
 }
 async function passGate(page) {
   const [, a, b] = (await page.textContent('#gate-overlay p')).match(/(\d+) × (\d+)/);
@@ -85,9 +85,9 @@ await scenario('setup builds the list the parent picked', '?free', async (page, 
   await page.click('[data-id="bedtime"]');
   await shot('03-setup-routine');
   await page.click('#setup-done');
-  await page.waitForSelector('#setup-finish');
+  await page.waitForSelector('#setup-skip');
   await shot('04-setup-ready');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
   assert.equal(await page.locator('.task-card').count(), 10);
   assert.equal(await page.textContent('#child-name-display'), 'Ava');
   const fam = await db(page, FAMILY);
@@ -117,6 +117,7 @@ await scenario('web beta unlocks everything, with no switch in the menu', '', as
 await scenario('hand to kid locks the parent out until the sum is right', '?free', async (page, shot) => {
   await setUp(page);
   await page.click('#kid-view-btn');
+  await page.click('#kid-tour-skip');
   assert.equal(await page.isVisible('#settings-btn'), false);
   assert.equal(await page.isVisible('#edit-tasks-btn'), false);
   await page.locator('.task-card').first().click();
@@ -215,6 +216,7 @@ await scenario('phone reminders are set for the kid and skip finished missions',
   await page.click('#close-upgrade-btn');
   assert.equal(await page.evaluate(() => window.__native.scheduled.length), 0, 'none in parent mode');
   await page.click('#kid-view-btn');
+  await page.click('#kid-tour-skip');
   await page.waitForSelector('#reminder-card:not(.hidden)');
   await shot('12-reminders');
   await page.click('#reminder-card-btn');
@@ -279,7 +281,7 @@ await scenario('school-day missions disappear on Saturday and come back Monday',
   await page.check('#setup-school-only');
   await page.click('#setup-done');
   await page.waitForSelector('text=School ones show Monday to Friday');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
   assert.equal(await page.locator('.task-card').count(), 5, 'only bedtime on a Saturday');
   for (const card of await page.locator('.task-card').all()) await card.click();
   await page.waitForSelector('.hype-toast, #hype-toast');
@@ -300,7 +302,7 @@ await scenario('a day with nothing on says so', '?free', async (page) => {
   await page.click('#setup-next');
   await page.check('#setup-school-only');
   await page.click('#setup-done');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
   await page.waitForSelector('text=Nothing on the list today');
   assert.equal(await page.locator('.task-hit').count(), 0);
 }, '2027-02-06T09:00:00');
@@ -333,6 +335,7 @@ async function kidWithGames(page, edit) {
   await page.reload();
   await page.waitForSelector('.task-card');
   await page.click('#kid-view-btn');
+  await page.click('#kid-tour-skip');
   await page.click('#game-btn');
 }
 const kidLog = async (page) => { const fam = await db(page, FAMILY); return db(page, `${FAMILY}/childLogs/${fam.activeChildId}`); };
@@ -491,6 +494,118 @@ await scenario("the parent's own games: Four in a Row answers back, Sudoku takes
   await page.locator('.sudoku-pad-btn[data-n="5"]').click();
   assert.equal(await page.textContent('.sudoku-cell.selected'), '5');
   await shot('25-sudoku');
+});
+
+// ---- The tutorials ----
+await scenario('guided setup: the parent builds the real thing step by step, then hands over to the kid tour', '', async (page, shot) => {
+  await signUp(page);
+  await page.fill('#setup-name', 'Ava');
+  await page.click('#setup-next');
+  await page.click('#setup-done');
+  // Fit the list: drop one mission, move the first to 6:30.
+  await page.waitForSelector('.tour-sheet[data-step="fit"]');
+  assert.equal(await page.locator('.tour-fit-row').count(), 5);
+  await page.locator('.tour-fit-row input[type="checkbox"]').nth(1).uncheck();
+  await page.locator('.tour-fit-row input[type="time"]').first().fill('06:30');
+  await shot('30-tour-fit');
+  await page.click('#tour-next');
+  // Try a tick. It is practice: nothing is saved.
+  await page.waitForSelector('.tour-sheet[data-step="try"]');
+  await page.click('#tour-demo .task-hit');
+  assert.match(await page.textContent('#tour-try-text'), /Ava gets that sound/);
+  await shot('31-tour-try');
+  await page.click('#tour-next');
+  // Game rules, saved for real.
+  await page.selectOption('#tour-game-mode', 'always');
+  await page.click('#tour-minutes [data-min="10"]');
+  await shot('32-tour-games');
+  await page.click('#tour-next');
+  await shot('33-tour-hand');
+  let fam = await db(page, FAMILY);
+  const kid = fam.children[fam.activeChildId];
+  assert.equal(kid.tasks.length, 4);
+  assert.equal(kid.tasks[0].time, '06:30');
+  assert.equal(kid.gameSettings.unlockMode, 'always');
+  assert.equal(kid.gameSettings.dailyMinutesLimit, 10);
+  assert.equal(fam.tourPending, true, 'still mid-tour');
+  await page.click('#tour-hand-now');
+  // The phone is now the kid's, and their own tour starts.
+  await page.waitForSelector('#kid-tour');
+  assert.equal(await page.isVisible('#settings-btn'), false);
+  assert.match(await page.textContent('#kid-tour h2'), /Hi Ava!/);
+  assert.equal(await page.locator('#kid-tour-read').count(), 0, 'no read-aloud button where the device has no voice of its own');
+  await shot('34-kid-tour-hello');
+  await page.click('#kid-tour-next');
+  await page.click('#kid-tour-demo .task-hit');
+  assert.equal(await page.textContent('#kid-tour-text'), 'Yes! Just like that.');
+  await shot('35-kid-tour-tick');
+  await page.click('#kid-tour-next');
+  await page.click('#kid-tour-hand');
+  assert.equal(await page.textContent('#kid-tour-text'), 'Good. Help is on the way.');
+  await page.click('#kid-tour-next');
+  await shot('36-kid-tour-bar');
+  await page.click('#kid-tour-next');
+  await page.click('#kid-tour-next');
+  assert.equal(await page.textContent('#kid-tour-next'), "Let's go!");
+  await page.click('#kid-tour-next');
+  assert.equal(await page.locator('#kid-tour').count(), 0);
+  fam = await db(page, FAMILY);
+  assert.equal(fam.tourPending, undefined);
+  const log = await db(page, `${FAMILY}/childLogs/${fam.activeChildId}`);
+  assert.equal(log.kidTourDone, true);
+  assert.equal(log.totalPoints || 0, 0, 'practice ticks earn nothing');
+  assert.deepEqual(log.logs || {}, {}, 'and tick nothing on the real list');
+  // Once is enough, but the kid can ask for it again.
+  await page.reload();
+  await page.waitForSelector('.task-card');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#kid-tour').count(), 0);
+  await page.click('#kid-tour-btn');
+  await page.waitForSelector('#kid-tour');
+});
+
+await scenario('guided setup: closing the app part-way picks up where it stopped, and it can be skipped or replayed', '', async (page) => {
+  await signUp(page);
+  await page.fill('#setup-name', 'Ava');
+  await page.click('#setup-next');
+  await page.click('#setup-done');
+  await page.waitForSelector('.tour-sheet[data-step="fit"]');
+  await page.reload();
+  await page.waitForSelector('.tour-sheet[data-step="fit"]');
+  // Unticking everything is refused: a list needs a mission.
+  for (const box of await page.locator('.tour-fit-row input[type="checkbox"]').all()) await box.uncheck();
+  await page.click('#tour-next');
+  assert.match(await page.textContent('#tour-fit-note'), /at least one/);
+  await page.click('#setup-skip');
+  const fam = await db(page, FAMILY);
+  assert.equal(fam.tourPending, undefined);
+  assert.equal(fam.children[fam.activeChildId].tasks.length, 5, 'skipping changes nothing');
+  await page.reload();
+  await page.waitForSelector('.task-card');
+  assert.equal(await page.locator('.tour-sheet').count(), 0);
+  await menu(page, '#menu-tour-btn');
+  await page.waitForSelector('.tour-sheet[data-step="try"]');
+  await page.click('#setup-skip');
+  assert.equal(await page.locator('.tour-sheet').count(), 0);
+});
+
+await scenario('the kid tour reads itself aloud on a phone, once asked', '?native=ios', async (page) => {
+  await setUp(page);
+  await page.click('#close-upgrade-btn');
+  await page.click('#kid-view-btn');
+  await page.waitForSelector('#kid-tour');
+  const spoken = () => page.evaluate(() => window.__native.spoken || []);
+  assert.deepEqual(await spoken(), [], 'silent until the kid asks');
+  await page.click('#kid-tour-read');
+  assert.deepEqual(await spoken(), ['Hi Ava! This is your list for today.']);
+  await page.click('#kid-tour-next');
+  assert.equal((await spoken())[1], 'Finished one? Tap the box.');
+  await page.click('#kid-tour-demo .task-hit');
+  assert.equal((await spoken())[2], 'Yes! Just like that.');
+  // The choice is remembered for next time.
+  await page.click('#kid-tour-skip');
+  await page.click('#kid-tour-btn');
+  assert.equal(await page.getAttribute('#kid-tour-read', 'aria-pressed'), 'true');
 });
 
 await browser.close();

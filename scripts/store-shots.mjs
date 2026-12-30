@@ -37,7 +37,7 @@ async function demoFamily(size, time = '2027-02-03T07:45:00', stopAtSetup = fals
   await page.click('#setup-next');
   if (stopAtSetup) return page;
   await page.click('#setup-done');
-  await page.click('#setup-finish');
+  await page.click('#setup-skip');
   const history = {};
   for (let back = 1; back <= 21; back++) {
     const d = new Date(time);
@@ -78,6 +78,7 @@ const SCENES = [
   { title: 'They run the list', sub: 'You drink the coffee', async make(size) {
     const page = await demoFamily(size);
     await page.click('#kid-view-btn');
+    await page.click('#kid-tour-skip');
     await tick(page, 'Get up');
     await tick(page, 'Breakfast');
     await settle(page);
@@ -87,6 +88,7 @@ const SCENES = [
   { title: 'A heads-up before the switch', sub: 'No more sudden stops', async make(size) {
     const page = await demoFamily(size, '2027-02-03T07:36:20');
     await page.click('#kid-view-btn');
+    await page.click('#kid-tour-skip');
     await tick(page, 'Get up');
     await tick(page, 'Breakfast');
     await settle(page);
@@ -97,6 +99,7 @@ const SCENES = [
   { title: 'A raised hand', sub: 'Help without the meltdown', async make(size) {
     const page = await demoFamily(size, '2027-02-03T07:52:00');
     await page.click('#kid-view-btn');
+    await page.click('#kid-tour-skip');
     await tick(page, 'Get up');
     await tick(page, 'Breakfast');
     await tick(page, 'Brush teeth');
