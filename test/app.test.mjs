@@ -543,6 +543,8 @@ await scenario('guided setup: the parent builds the real thing step by step, the
   await page.click('#kid-tour-hand');
   assert.equal(await page.textContent('#kid-tour-text'), 'Good. Help is on the way.');
   await page.click('#kid-tour-next');
+  assert.match(await page.textContent('#kid-tour h2'), /One at a time/);
+  await page.click('#kid-tour-next');
   await shot('36-kid-tour-bar');
   await page.click('#kid-tour-next');
   await page.click('#kid-tour-next');
@@ -606,6 +608,148 @@ await scenario('the kid tour reads itself aloud on a phone, once asked', '?nativ
   await page.click('#kid-tour-skip');
   await page.click('#kid-tour-btn');
   assert.equal(await page.getAttribute('#kid-tour-read', 'aria-pressed'), 'true');
+});
+
+// ---- What keeps a kid going, and what a parent sees ----
+// Fills in `days` finished days before today (and optionally skips yesterday).
+async function seedHistory(page, days, { skipYesterday = false, extra = {} } = {}) {
+  await page.evaluate(([familyPath, days, skipYesterday, extra]) => {
+    const fam = window.__db.get(familyPath);
+    const kid = fam.children[fam.activeChildId];
+    const logs = {};
+    for (let back = skipYesterday ? 2 : 1; back <= days + (skipYesterday ? 1 : 0); back++) {
+      const d = new Date(); d.setDate(d.getDate() - back);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const done = Object.fromEntries(kid.tasks.map((t) => [t.id, true]));
+      logs[key] = { tasks: { ...done }, tasksEverDone: done, feats: {} };
+    }
+    window.__db.set(`${familyPath}/childLogs/${fam.activeChildId}`, { logs, totalPoints: days * 25, ...extra });
+    window.__fake.save();
+  }, [FAMILY, days, skipYesterday, extra]);
+  await page.reload();
+  await page.waitForSelector('.task-card');
+}
+const toKid = async (page) => { await page.click('#kid-view-btn'); await page.waitForTimeout(250); if (await page.locator('#kid-tour-skip').count()) await page.click('#kid-tour-skip'); };
+const toParent = async (page) => { await page.click('#leave-kid-view-btn'); await passGate(page); };
+
+await scenario('one at a time: the next mission, a timer you can see, and no penalty when it runs out', '', async (page, shot) => {
+  await setUp(page);
+  await page.click('#kid-view-btn');
+  await page.click('#kid-tour-skip');
+  assert.match(await page.textContent('#day-greeting'), /Good morning, Ava!.*Your first list/);
+  await page.click('#focus-btn');
+  assert.match(await page.textContent('#focus-sheet'), /1 of 5.*Get up and get dressed/s);
+  assert.equal(await page.textContent('#focus-time'), '10:00');
+  await page.click('#focus-start');
+  await page.clock.runFor(61000);
+  assert.equal(await page.textContent('#focus-time'), '8:59');
+  await shot('40-focus-timer');
+  await page.click('#focus-done');
+  await page.clock.runFor(1000);
+  assert.match(await page.textContent('#focus-sheet h2'), /Breakfast/);
+  await page.click('#focus-done');
+  await page.clock.runFor(1000);
+  // Brush teeth has two minutes. Let them run out.
+  assert.equal(await page.textContent('#focus-time'), '2:00');
+  await page.click('#focus-start');
+  await page.clock.runFor(121000);
+  assert.equal(await page.textContent('#focus-time'), "Time's up");
+  await shot('41-focus-times-up');
+  await page.click('#focus-done');
+  await page.clock.runFor(1000);
+  await page.click('#focus-help');
+  assert.equal(await page.getAttribute('#focus-help', 'aria-pressed'), 'true');
+  await page.click('#focus-done');
+  await page.clock.runFor(1000);
+  await page.click('#focus-done');
+  await page.clock.runFor(1000);
+  assert.match(await page.textContent('#focus-sheet h2'), /All done!/);
+  const fam = await db(page, FAMILY);
+  const log = (await db(page, `${FAMILY}/childLogs/${fam.activeChildId}`)).logs['2027-02-03'];
+  assert.equal(Object.values(log.tasks).filter(Boolean).length, 5);
+  assert.equal(log.allDoneCelebrated, true);
+  assert.equal(Object.keys(log.helpRequestedEver).length, 1, 'the help tap is kept for the report');
+  await page.click('#focus-close');
+  assert.equal(await page.isVisible('#focus-btn'), false, 'nothing left to focus on');
+  assert.match(await page.textContent('#day-greeting'), /All done for today/);
+});
+
+await scenario('"I check it": the kid says done, the grown-up confirms, then the points land', '', async (page, shot) => {
+  await setUp(page);
+  await page.click('#edit-tasks-btn');
+  await page.locator('.builder-check input').first().check();
+  await page.locator('select[data-field="mins"]').first().selectOption('5');
+  await page.click('#builder-save-btn');
+  let fam = await db(page, FAMILY);
+  assert.equal(fam.children[fam.activeChildId].tasks[0].check, true);
+  assert.equal(fam.children[fam.activeChildId].tasks[0].mins, 5);
+  await toKid(page);
+  await page.locator('.task-card .task-hit').first().click();
+  assert.match(await page.textContent('.task-card.waiting'), /Waiting for a grown-up to check/);
+  assert.equal(await page.locator('.task-card.completed').count(), 0);
+  let log = await db(page, `${FAMILY}/childLogs/${fam.activeChildId}`);
+  assert.equal(log.totalPoints || 0, 0, 'no points until it is confirmed');
+  await shot('42-waiting');
+  await toParent(page);
+  assert.match(await page.textContent('#pending-feats-wrap'), /Ava says they did these/);
+  await shot('43-confirm');
+  await page.click('[data-approve-task]');
+  await page.waitForSelector('.task-card.completed');
+  log = await db(page, `${FAMILY}/childLogs/${fam.activeChildId}`);
+  assert.equal(log.totalPoints, 5);
+  assert.deepEqual(log.logs['2027-02-03'].tasksPending, {});
+  assert.equal(await page.isVisible('#pending-feats-wrap'), false);
+});
+
+await scenario('coming back: a run of days is cheered, a missed day is a fresh start, and new icons wait for the list', '', async (page, shot) => {
+  await setUp(page);
+  await seedHistory(page, 3);
+  await toKid(page);
+  assert.match(await page.textContent('#day-greeting'), /3 days in a row! Do today to make it 4/);
+  await shot('44-greeting-streak');
+  await toParent(page);
+  await seedHistory(page, 3, { skipYesterday: true });
+  await toKid(page);
+  assert.match(await page.textContent('#day-greeting'), /New day, fresh start/);
+  assert.doesNotMatch(await page.textContent('#day-greeting'), /lost|missed|broke/i);
+  // A level-up mid-list does not stop the routine to pick an icon.
+  await toParent(page);
+  await seedHistory(page, 0);
+  await toKid(page);
+  for (let i = 0; i < 4; i++) { await page.locator('.task-card:not(.completed) .task-hit').first().click(); await page.clock.runFor(4000); }
+  assert.equal(await page.locator('#icon-unlock-overlay').count(), 0, 'held back while missions remain');
+  await page.locator('.task-card:not(.completed) .task-hit').first().click();
+  await page.clock.runFor(4000);
+  await page.waitForSelector('#icon-unlock-overlay');
+  assert.equal(await page.locator('#icon-unlock-grid .emoji-opt').count(), 3, 'all three icons earned along the way, offered together');
+  await page.click('#skip-icon-btn');
+  // The check-in follows, and asks about the morning, because it is 7:45am.
+  await page.clock.runFor(9000);
+  assert.match(await page.textContent('#modal-root h2'), /How was this morning, Ava\?/);
+});
+
+await scenario("the parent's home: kid first, the week in a line, a plain voice, and a nudge to grow the routine", '', async (page, shot) => {
+  await setUp(page);
+  const order = await page.evaluate(() => document.getElementById('kid-detail-block').compareDocumentPosition(document.getElementById('parent-missions-inline')) & Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(order, "the kid's missions come before the parent's own list");
+  assert.match(await page.textContent('#parent-missions-inline'), /Nothing on your list yet/);
+  let fam = await db(page, FAMILY);
+  assert.equal(fam.children[fam.activeChildId].theme, 'plain', 'no Australian slang outside Australia');
+  assert.equal(await page.isVisible('#week-card'), false, 'nothing to say about a week that has not happened');
+  await seedHistory(page, 6, { extra: { bestScores: { powerPop: 21 } } });
+  assert.match(await page.textContent('#week-card'), /Ava's week.*100% of missions done.*6 days in a row/s);
+  assert.match(await page.textContent('.week-suggest'), /Ready to add another\?/);
+  await shot('45-week-card');
+  await page.click('#week-add-btn');
+  await page.click('[data-add-routine="bedtime"]');
+  fam = await db(page, FAMILY);
+  assert.equal(fam.children[fam.activeChildId].tasks.length, 10);
+  assert.equal(await page.locator('.week-suggest').count(), 0, 'asked once, not every day');
+  // An only child still sees a score on the leaderboard: their own best.
+  await toKid(page);
+  await page.click('#leaderboard-btn');
+  await page.waitForSelector('text=Your best');
+  assert.match(await page.textContent('#modal-root'), /Your best\s*21/);
 });
 
 await browser.close();
