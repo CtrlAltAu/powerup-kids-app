@@ -33,7 +33,8 @@ export async function startSite(mode = 'fake', projectId) {
     try {
       const path = new URL(req.url, 'http://x').pathname;
       const file = join(site, path === '/' ? 'index.html' : path);
-      res.writeHead(200, { 'content-type': types[extname(file)] || 'text/plain' }).end(await readFile(file));
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': types[extname(file)] || 'text/plain' }).end(body);
     } catch { res.writeHead(404).end(); }
   }).listen(0);
   return {

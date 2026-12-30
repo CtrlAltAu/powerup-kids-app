@@ -13,7 +13,9 @@
     "test:app": "npm run build && node test/app.test.mjs",
     "preflight": "node scripts/preflight.mjs",
     "sync": "npm run build && cap sync",
-    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-powerup \"node test/e2e.test.mjs\""
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-powerup \"node test/e2e.test.mjs\"",
+    "shots": "npm run build && node scripts/store-shots.mjs",
+    "stats": "node scripts/stats.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -35,6 +37,7 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
+    "firebase-admin": "^14.7.0",
     "firebase-tools": "^16.0.1",
     "playwright": "^1.66.1"
   }

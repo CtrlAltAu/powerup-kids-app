@@ -14,7 +14,8 @@ A gamified daily routine app for kids who need help with timetables and planning
 - `android/`, `ios/`: Capacitor 9 projects. After changing anything run `npm run sync`.
 - `product/privacy.html`, `terms.html`, `delete-account.html`: public legal pages. Keep them true to what the code does.
 - `landing/index.html`: marketing page (single file, screenshots embedded as WebP).
-- `docs/LAUNCH.md`, `docs/STORE_LISTING.md`: runbook and store text.
+- `docs/LAUNCH.md`, `docs/STORE_LISTING.md`: runbook and store text. `store/`: store screenshots, made by `npm run shots`.
+- `scripts/stats.mjs`: Tim's private numbers (sign-ups, activity, paid). Counts only, never names.
 - `roadmap.html`, `docs/field-report.html`, `product/launchplan (1).md`: older reference, superseded.
 
 ## Deploy
@@ -26,14 +27,15 @@ A gamified daily routine app for kids who need help with timetables and planning
 - Kid safety first: kids sign in by parent link code (anonymous auth) or use kid view on a parent's phone, and see a locked-down screen. The worldwide leaderboard is off; nothing from one family may be shown to another.
 - The app can never grant itself Premium. Paid status comes from the store or `/entitlements`, which only the webhook writes.
 - Load no code from the web. Everything is bundled (Apple 2.5.2).
-- Free plan: one kid, 10 missions, fully editable. Purchases, outside links and support go through `parentalGate`.
+- Missions can be every day, school days or weekends (`days` on a mission). Always go through `tasksFor(child, day)`, never `child.tasks`, when the question is "what's on that day".
+- Free plan: one kid, 10 missions, fully editable, with tick celebrations (`freeCelebrations`). Purchases, outside links and support go through `parentalGate`.
 - No third-party analytics or ads (Apple Kids Category 1.3).
 - Keep Tim's family routine app (its own GitHub repo and Firebase project, named in the tim-os context file) out of every change.
 - Public pages and repo files never use the family app's name. The working public name is PowerUp Kids.
 - `npm run preflight` must pass before any store submission.
 
 ## Testing
-Node 24. `npm test` (logic), `npm run test:rules` (database rules, needs Java 25), `npm run test:app` (the whole app in a browser with stand-ins for Google and the stores; set `SHOTS=folder` for screenshots). GitHub runs all three and builds both phone apps on every push.
+Node 24. `npm test` (logic), `npm run test:rules` (database rules, needs Java 25), `npm run test:app` (the whole app in a browser with stand-ins for Google and the stores; set `SHOTS=folder` for screenshots), `npm run test:e2e` (the real SDK and real rules on the Firebase emulators, parent and kid on two devices; Java 25, so in practice it runs on GitHub). GitHub runs all four and builds both phone apps on every push.
 
 ## Session end
 Update `STATUS.md` before finishing.

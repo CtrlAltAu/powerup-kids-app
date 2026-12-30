@@ -86,3 +86,26 @@ test('the webhook finds the family id among aliases', () => {
   const [{ familyId }] = applyEvent(buy({ app_user_id: '$RCAnonymousID:abc', aliases: ['$RCAnonymousID:abc', FAMILY] }));
   assert.equal(familyId, FAMILY);
 });
+
+import { report, summarise } from '../scripts/stats-lib.mjs';
+test('the stats count sign-ups, setup, activity and who is still going', () => {
+  const today = new Date(2027, 1, 20);
+  const tick = { tasks: { a: true } };
+  const s = summarise({
+    families: [
+      { id: 'old-active', createdAt: '2027-02-01', children: { a: {}, b: {} } },
+      { id: 'old-gone', createdAt: '2027-02-02', children: { a: {} } },
+      { id: 'new', createdAt: '2027-02-18', children: { a: {} } },
+      { id: 'never-set-up', createdAt: '2027-02-19', setupPending: true, children: { a: {} } }
+    ],
+    logs: [
+      { familyId: 'old-active', logs: { '2027-02-02': tick, '2027-02-19': tick } },
+      { familyId: 'old-gone', logs: { '2027-02-03': tick, '2027-02-19': { tasks: { a: false } } } },
+      { familyId: 'new', logs: { '2027-02-18': tick } }
+    ],
+    entitlements: [{ active: true, trial: true, expiresAt: today.getTime() + 1 }, { active: true, expiresAt: 5 }],
+    devices: 2, launchList: 7
+  }, today);
+  assert.deepEqual(s, { families: 4, finishedSetup: 3, everTicked: 3, joinedThisWeek: 2, activeThisWeek: 2, twoWeeksOld: 2, stillGoing: 1, kids: 5, devices: 2, paid: 1, trials: 1, launchList: 7 });
+  assert.match(report(s, today), /Still going after 2 weeks\s+1 of 2 \(50%\)/);
+});

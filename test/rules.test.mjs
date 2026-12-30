@@ -95,6 +95,16 @@ test('a parent can erase everything', async () => {
     await assertSucceeds(deleteDoc(doc(db, path)));
   }
 });
+test('anyone can join the launch list, nobody can read it', async () => {
+  const visitor = env.unauthenticatedContext().firestore();
+  await assertSucceeds(setDoc(doc(visitor, 'launchList/a'), { email: 'dad@example.com' }));
+  await assertFails(setDoc(doc(visitor, 'launchList/b'), { email: 'not an email' }));
+  await assertFails(setDoc(doc(visitor, 'launchList/c'), { email: 'dad@example.com', admin: true }));
+  await assertFails(setDoc(doc(visitor, 'launchList/d'), { email: `${'x'.repeat(120)}@example.com` }));
+  await assertFails(setDoc(doc(visitor, 'launchList/a'), { email: 'other@example.com' }));
+  await assertFails(getDoc(doc(visitor, 'launchList/a')));
+  await assertFails(getDocs(collection(as(MUM), 'launchList')));
+});
 test('the worldwide leaderboard is shut', async () => {
   await assertFails(getDocs(collection(as(MUM), 'globalLeaderboard')));
   await assertFails(setDoc(doc(as(MUM), 'globalLeaderboard/mum_ava'), { familyId: MUM, nickname: 'Swift Fox 1' }));

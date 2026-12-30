@@ -90,6 +90,17 @@ service cloud.firestore {
         && (request.auth.uid == deviceId || resource.data.familyId == request.auth.uid);
     }
 
+    // "Tell me at launch" on the website. Anyone can add an email address.
+    // Nobody can read the list from an app or a browser, only from the
+    // Firebase console.
+    match /launchList/{entryId} {
+      allow create: if request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+      allow read, update, delete: if false;
+    }
+
     // The worldwide leaderboard is off for launch. Nobody can read or add to
     // it. A parent can still remove an entry made during the beta.
     match /globalLeaderboard/{entryId} {

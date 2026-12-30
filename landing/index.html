@@ -229,6 +229,11 @@
     border-top: 1px solid var(--border); padding-top: 44px;
     display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 26px;
   }
+  .notify-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; max-width: 440px; }
+  .notify-form input[type="email"] { flex: 1; min-width: 200px; font: inherit; font-size: 16px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface, #fff); color: inherit; }
+  .notify-form button { border: none; cursor: pointer; }
+  .notify-msg { flex-basis: 100%; margin: 0 !important; min-height: 1.4em; font-size: 14.5px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .cta-band h2 { font-size: clamp(22px, 3vw, 27px); }
   .cta-band p { color: var(--ink-soft); margin-top: 10px; }
 
@@ -635,7 +640,13 @@
           <h2>Want to know the moment it's live?</h2>
           <p>No spam, no marketing list — just one email when PowerUp Kids launches on the App Store and Google Play.</p>
         </div>
-        <a class="btn-primary" href="mailto:hello@powerupkids.app?subject=Notify%20me%20when%20PowerUp%20Kids%20launches&body=Hi%20—%20please%20let%20me%20know%20when%20PowerUp%20Kids%20launches!">Get notified</a>
+        <form class="notify-form" id="notify-form" novalidate>
+          <label class="sr-only" for="notify-email">Your email address</label>
+          <input id="notify-email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" required>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="sr-only">
+          <button class="btn-primary" type="submit">Tell me at launch</button>
+          <p class="notify-msg" id="notify-msg" role="status"></p>
+        </form>
       </div>
     </div>
   </section>
@@ -654,5 +665,30 @@
     </div>
   </footer>
 
+<script>
+  // Saves the address to our own database. Nothing can read the list back
+  // except the Firebase console.
+  document.getElementById('notify-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const msg = document.getElementById('notify-msg');
+    const email = document.getElementById('notify-email').value.trim();
+    if (form.website.value) return; // filled in by a bot, not a person
+    if (!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(email)) { msg.textContent = "That email doesn't look right."; return; }
+    form.querySelector('button').disabled = true;
+    try {
+      const res = await fetch('https://firestore.googleapis.com/v1/projects/powerup-kids-app/databases/(default)/documents/launchList?key=AIzaSyACXCYNt9Z8nbUgLh3zdCnOxhiv4-ATVaM', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ fields: { email: { stringValue: email } } })
+      });
+      if (!res.ok) throw new Error(res.status);
+      form.reset();
+      msg.textContent = "You're on the list. One email, at launch.";
+    } catch (err) {
+      msg.textContent = "That didn't save. Email hello@powerupkids.app and we'll add you.";
+    }
+    form.querySelector('button').disabled = false;
+  });
+</script>
 </body>
 </html>

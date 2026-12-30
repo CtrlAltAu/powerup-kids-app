@@ -9,7 +9,15 @@ How to get from this repo to both stores. Do the steps in order, one at a time. 
 1. `firebase deploy --only firestore:rules` (always before hosting)
 2. `firebase deploy --only hosting:app,hosting:landing`
 
-Kids' devices that are already linked keep working.
+Kids' devices that are already linked keep working. Afterwards, make a new sign-in code for each kid (parent menu). New codes are longer, and making one signs out anything still using the old code.
+
+Then, in the Firebase console, five two-minute settings:
+
+- **Authentication > Settings > Password policy:** require at least 8 characters.
+- **Authentication > Settings > User actions:** turn on email enumeration protection.
+- **Authentication > Settings > User account linking / anonymous:** turn on automatic clean-up of anonymous accounts (30 days).
+- **Authentication > Templates > Email address verification:** set the sender name to PowerUp Kids, so the confirm-your-email message looks like yours.
+- **Google Cloud console > APIs & Services > Credentials > Browser key:** restrict it to your two web addresses and the Firebase APIs. Add your own domain here when you buy one.
 
 ## 2. Store accounts
 
@@ -57,6 +65,16 @@ GitHub > Settings > Environments > New environment called `release`. Add yoursel
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` | Your upload key, made once with `keytool`. Keep a backup |
 
 Then Actions > Release > Run workflow. iPhone builds land in TestFlight. Android gives you a file to upload to Play Console. The run stops if `npm run preflight` finds anything unfinished.
+
+## Store images
+
+They are ready in `store/`: six screenshots each for iPhone, iPad and Google Play, plus the Play feature graphic. `npm run shots` remakes them from the real app if the design changes.
+
+## Your numbers
+
+`npm run stats` prints sign-ups, finished setups, families active this week, who is still going after two weeks, and paid families. It reads your own database, so there is still no analytics company involved. One-time setup is at the top of `scripts/stats.mjs`. The key file it needs is a password to your whole database: keep it out of this folder and never share it.
+
+Emails from the website's "Tell me at launch" box are in Firebase console > Firestore > `launchList`.
 
 ## 7. Before you press Submit
 

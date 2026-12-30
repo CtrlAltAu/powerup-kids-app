@@ -227,6 +227,24 @@ await scenario('removing one kid erases only that kid', async (open) => {
   assert.equal((await read(`families/${familyId}`)).children[childId], undefined);
 });
 
+await scenario('the website launch list and the stats report work against the database', async (open) => {
+  const parent = await open();
+  await newFamily(parent);
+  await card(parent, 'Brush teeth').click();
+  await until('the tick to save', () => count('childLogs'));
+  const url = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/launchList`;
+  const post = (email) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: { email: { stringValue: email } } }) });
+  assert.equal((await post('dad@example.com')).status, 200);
+  assert.equal((await post('nope')).status, 403);
+  assert.equal((await fetch(url)).status, 403, 'the list cannot be read back');
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync('node', ['scripts/stats.mjs'], { env: { ...process.env, GCLOUD_PROJECT: PROJECT }, encoding: 'utf8' });
+  assert.match(out, /Families signed up\s+1\n/);
+  assert.match(out, /finished setup\s+1 \(100%\)/);
+  assert.match(out, /Active in the last 7 days\s+1/);
+  assert.match(out, /Launch list emails\s+1/);
+});
+
 await browser.close();
 await site.stop();
 await env.cleanup();

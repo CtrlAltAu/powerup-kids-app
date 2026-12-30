@@ -33,7 +33,9 @@ WORKS WITH THE DEVICES YOU HAVE
 
 FREE
 • One kid, up to 10 missions, all yours to edit
+• School-day and weekend missions
 • Reminders, kid view and device linking
+• A little celebration for every tick
 • Your own daily list too
 
 PREMIUM
@@ -53,14 +55,23 @@ Premium is a subscription that renews automatically unless cancelled at least 24
 Terms: https://powerup-kids-app.web.app/terms.html
 Privacy: https://powerup-kids-app.web.app/privacy.html
 
-## Screenshots, in order
+## Screenshots
 
-1. Kid view, one mission ticked: "They run the list. You drink the coffee."
-2. Setup, "Which part of the day is hardest?": "Set up in a minute"
-3. The heads-up banner: "A gentle warning before the switch"
-4. Help flag: "A raised hand instead of a meltdown"
-5. Progress report: "Something real to show the OT"
-6. Private: "No ads. No tracking. No strangers."
+Made already, in `store/`, in upload order (`npm run shots` remakes them):
+
+1. "They run the list": kid view with two missions ticked
+2. "Set up in a minute": choosing the hard part of the day
+3. "A heads-up before the switch": the warning banner
+4. "A raised hand": the help flag
+5. "Something to show the OT": the progress report
+6. "Private by design": no ads, no tracking, no strangers
+
+| Store | Files | Size |
+| --- | --- | --- |
+| App Store, iPhone 6.9" | `iphone-1.png` to `iphone-6.png` | 1320 x 2868 |
+| App Store, iPad 13" | `ipad-1.png` to `ipad-6.png` | 2064 x 2752 |
+| Google Play, phone | `play-1.png` to `play-6.png` | 1080 x 1920 |
+| Google Play, feature graphic | `play-feature.png` | 1024 x 500 |
 
 ## Privacy answers (both stores)
 
