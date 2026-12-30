@@ -19,7 +19,7 @@ export function applyEvent(event, current = {}) {
     ];
   }
 
-  const familyId = event.app_user_id;
+  const familyId = customerIds(event).find(isFamilyId);
   if (!isFamilyId(familyId)) return [];
   if (!(event.entitlement_ids || []).includes(ENTITLEMENT)) return [];
   // Webhooks can arrive late or twice. Never let an older one win.
@@ -36,6 +36,12 @@ export function applyEvent(event, current = {}) {
     environment: event.environment || null,
     updatedAt: at
   } }];
+}
+
+// The parent's account id is usually app_user_id, but RevenueCat can send
+// one of its own ids there and ours under aliases.
+export function customerIds(event) {
+  return [event?.app_user_id, event?.original_app_user_id, ...(event?.aliases || [])].filter((id) => typeof id === 'string');
 }
 
 // RevenueCat makes up ids starting "$RCAnonymousID" before a parent logs in.

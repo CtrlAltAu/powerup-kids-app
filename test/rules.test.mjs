@@ -70,6 +70,23 @@ test('a new code switches the old device off', async () => {
   await assertFails(getDoc(doc(as(TABLET, kid), 'families/mum')));
   await assertFails(updateDoc(doc(as(TABLET, kid), 'families/mum/childLogs/ava'), { points: 5 }));
 });
+test('a device linked during the beta works until a new code is made', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'families/mum'), { tier: 'free', children: { ava: { linkCode: 'ABC234' } } });
+    await setDoc(doc(db, 'linkCodes/ABC234'), { familyId: MUM, childId: 'ava' });
+    await setDoc(doc(db, 'linkedDevices/oldtablet'), { familyId: MUM, childId: 'ava' });
+  });
+  const db = as('oldtablet', kid);
+  await assertSucceeds(getDoc(doc(db, 'families/mum')));
+  await assertSucceeds(updateDoc(doc(db, 'families/mum/childLogs/ava'), { points: 1 }));
+  await assertFails(getDoc(doc(db, 'families/mum/childLogs/ben')));
+  // The parent makes a new (8-letter) code.
+  await updateDoc(doc(as(MUM), 'families/mum'), { children: { ava: { linkCode: 'WXYZ2345' } } });
+  await setDoc(doc(as(MUM), 'linkCodes/WXYZ2345'), { familyId: MUM, childId: 'ava' });
+  await deleteDoc(doc(as(MUM), 'linkCodes/ABC234'));
+  await assertFails(getDoc(doc(db, 'families/mum')));
+});
 test('a parent can erase everything', async () => {
   const db = as(MUM);
   const devices = await assertSucceeds(getDocs(query(collection(db, 'linkedDevices'), where('familyId', '==', MUM))));

@@ -20,6 +20,10 @@ export const CONFIG = {
   // Off for launch: the one place a stranger's child could appear in the app.
   worldLeaderboard: false,
 
+  // Free families still get the tick sound and the little celebration.
+  // Points, levels, feats and games stay Premium.
+  freeCelebrations: true,
+
   freeMissionLimit: 10,
   consentVersion: '2026-12-23',
 

@@ -70,3 +70,19 @@ test('any two starter routines fit the free plan, in time order', () => {
     assert.deepEqual(tasks.map((t) => t.time), tasks.map((t) => t.time).toSorted());
   }
 });
+
+import { runsOn, tasksOn } from '../src/routines.js';
+test('school-day missions skip weekends, and their reminders do too', () => {
+  const sat = new Date(2027, 1, 6, 6, 0), mon = new Date(2027, 1, 8, 6, 0);
+  const list = [{ id: 'a', time: '07:00', title: 'Bag', days: 'school' }, { id: 'b', time: '09:00', title: 'Footy', days: 'weekend' }, { id: 'c', time: '19:00', title: 'Teeth' }];
+  assert.deepEqual(tasksOn(list, sat).map((t) => t.id), ['b', 'c']);
+  assert.deepEqual(tasksOn(list, mon).map((t) => t.id), ['a', 'c']);
+  assert.equal(runsOn({}, sat), true);
+  const plan = planReminders({ missions: list, now: sat.getTime(), days: 3 });
+  assert.deepEqual(plan.map((r) => r.title), ['Footy', 'Teeth', 'Footy', 'Teeth', 'Bag', 'Teeth']);
+  assert.ok(buildTasks(['morning', 'bedtime'], () => 'x', true).some((t) => t.days === 'school' ) && buildTasks(['bedtime'], () => 'x', true).every((t) => !t.days));
+});
+test('the webhook finds the family id among aliases', () => {
+  const [{ familyId }] = applyEvent(buy({ app_user_id: '$RCAnonymousID:abc', aliases: ['$RCAnonymousID:abc', FAMILY] }));
+  assert.equal(familyId, FAMILY);
+});

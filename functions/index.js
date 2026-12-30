@@ -12,7 +12,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
-import { applyEvent } from './entitlement.js';
+import { applyEvent, customerIds } from './entitlement.js';
 
 initializeApp();
 const db = getFirestore();
@@ -30,8 +30,8 @@ export const revenuecatWebhook = onRequest(
     if (req.method !== 'POST') { res.status(405).end(); return; }
     if (!sameSecret(req.get('authorization'), webhookAuth.value())) { res.status(401).end(); return; }
     const event = req.body?.event;
-    const ids = [event?.app_user_id, ...(event?.transferred_from || []), ...(event?.transferred_to || [])]
-      .filter((id) => typeof id === 'string' && id && !id.includes('/'));
+    const ids = [...customerIds(event), ...(event?.transferred_from || []), ...(event?.transferred_to || [])]
+      .filter((id) => typeof id === 'string' && /^[A-Za-z0-9]{10,128}$/.test(id));
     await db.runTransaction(async (tx) => {
       const refs = [...new Set(ids)].map((id) => db.doc(`entitlements/${id}`));
       const snaps = refs.length ? await tx.getAll(...refs) : [];

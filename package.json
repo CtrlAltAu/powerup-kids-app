@@ -12,7 +12,8 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-powerup \"node --test test/rules.test.mjs\"",
     "test:app": "npm run build && node test/app.test.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "sync": "npm run build && cap sync"
+    "sync": "npm run build && cap sync",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-powerup \"node test/e2e.test.mjs\""
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

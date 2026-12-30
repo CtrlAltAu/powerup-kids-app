@@ -23,9 +23,18 @@ service cloud.firestore {
         && get(codePath).data.familyId == d.familyId
         && get(codePath).data.childId == d.childId;
     }
+    // Devices linked during the beta have no code on record. They keep
+    // working while the kid still has their old 6-letter code. New codes have
+    // 8 letters, so making one switches these devices off too.
+    function legacyDeviceOk(d) {
+      let kid = get(/databases/$(database)/documents/families/$(d.familyId)).data.children[d.childId];
+      return kid.linkCode.size() == 6
+        && exists(/databases/$(database)/documents/linkCodes/$(kid.linkCode));
+    }
+    function deviceOk(d) { return 'code' in d ? codeStillGood(d) : legacyDeviceOk(d); }
     function isFamilyDevice(familyId) {
       return signedIn() && exists(devicePath())
-        && device().familyId == familyId && codeStillGood(device());
+        && device().familyId == familyId && deviceOk(device());
     }
     function isChildDevice(familyId, childId) {
       return isFamilyDevice(familyId) && device().childId == childId;

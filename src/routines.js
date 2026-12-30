@@ -30,9 +30,21 @@ export const ROUTINES = [
   ] }
 ];
 
-export function buildTasks(routineIds, makeId) {
+// Which days a mission runs. Nothing set means every day.
+export const DAY_CHOICES = [['all', 'Every day'], ['school', 'School days'], ['weekend', 'Weekends']];
+export function runsOn(task, date) {
+  const weekend = date.getDay() === 0 || date.getDay() === 6;
+  if (task.days === 'school') return !weekend;
+  if (task.days === 'weekend') return weekend;
+  return true;
+}
+export const tasksOn = (tasks, date) => (tasks || []).filter((t) => runsOn(t, date));
+
+// schoolDaysOnly marks the two school routines as Monday to Friday.
+export function buildTasks(routineIds, makeId, schoolDaysOnly = false) {
+  const school = (id) => schoolDaysOnly && (id === 'morning' || id === 'afternoon');
   return ROUTINES.filter((r) => routineIds.includes(r.id))
-    .flatMap((r) => r.tasks)
-    .map(([time, emoji, title, desc]) => ({ id: makeId(), time, emoji, title, desc }))
+    .flatMap((r) => r.tasks.map(([time, emoji, title, desc]) => (
+      { id: makeId(), time, emoji, title, desc, ...(school(r.id) ? { days: 'school' } : {}) })))
     .sort((a, b) => a.time.localeCompare(b.time));
 }

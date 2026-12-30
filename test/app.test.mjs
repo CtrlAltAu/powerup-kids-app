@@ -38,7 +38,7 @@ const shots = process.env.SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 
 let passed = 0;
-async function scenario(name, params, run) {
+async function scenario(name, params, run, time = '2027-02-03T07:45:00') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const errors = [];
@@ -47,7 +47,7 @@ async function scenario(name, params, run) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', (q) => { if (!q.url().startsWith(base) && !/^(data|blob):/.test(q.url())) outside.push(q.url()); });
   page.on('dialog', (d) => d.accept());
-  await page.clock.install({ time: new Date('2027-02-03T07:45:00') });
+  await page.clock.install({ time: new Date(time) });
   await page.goto(base + params);
   const shot = async (n) => { if (shots) { await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${n}.png`) }); } };
   try {
@@ -294,6 +294,54 @@ await scenario('deleting the account leaves nothing behind', '?free', async (pag
   await page.waitForTimeout(100);
   assert.deepEqual(await page.evaluate(() => [...window.__db.keys()]), []);
   assert.deepEqual(await page.evaluate(() => Object.keys(window.__fake.users)), []);
+});
+
+await scenario('school-day missions disappear on Saturday and come back Monday', '?free', async (page, shot) => {
+  await signUp(page);
+  await page.fill('#setup-name', 'Ava');
+  await page.click('#setup-next');
+  await page.click('[data-id="bedtime"]');
+  await page.check('#setup-school-only');
+  await page.click('#setup-done');
+  await page.waitForSelector('text=School ones show Monday to Friday');
+  await page.click('#setup-finish');
+  assert.equal(await page.locator('.task-card').count(), 5, 'only bedtime on a Saturday');
+  for (const card of await page.locator('.task-card').all()) await card.click();
+  await page.waitForSelector('.hype-toast, #hype-toast');
+  await page.click('#edit-tasks-btn');
+  assert.equal(await page.locator('select[data-field="days"]').first().inputValue(), 'school');
+  await shot('15-days');
+  await page.locator('select[data-field="days"]').nth(9).selectOption('weekend');
+  await page.click('#builder-save-btn');
+  await page.waitForSelector('.task-card');
+  await page.clock.setFixedTime(new Date('2027-02-08T07:45:00'));
+  await page.clock.runFor(31000);
+  await page.waitForFunction(() => document.querySelectorAll('.task-card').length === 9);
+}, '2027-02-06T18:45:00');
+
+await scenario('a day with nothing on says so', '?free', async (page) => {
+  await signUp(page);
+  await page.fill('#setup-name', 'Ava');
+  await page.click('#setup-next');
+  await page.check('#setup-school-only');
+  await page.click('#setup-done');
+  await page.click('#setup-finish');
+  await page.waitForSelector('text=Nothing on the list today');
+  assert.equal(await page.locator('.task-card[role="button"]').count(), 0);
+}, '2027-02-06T09:00:00');
+
+await scenario('removing a ticked mission still lets the day finish', '?free', async (page) => {
+  await setUp(page);
+  await page.locator('.task-card').first().click();
+  await page.click('#edit-tasks-btn');
+  await page.locator('.row-remove').first().click();
+  await page.click('#builder-save-btn');
+  await page.waitForFunction(() => document.querySelectorAll('.task-card').length === 4);
+  while (await page.locator('.task-card:not(.completed)').count()) await page.locator('.task-card:not(.completed)').first().click();
+  await page.waitForTimeout(100);
+  const fam = await db(page, FAMILY);
+  const log = await db(page, `${FAMILY}/childLogs/${fam.activeChildId}`);
+  assert.equal(log.logs['2027-02-03'].allDoneCelebrated, true);
 });
 
 await browser.close();

@@ -404,8 +404,10 @@
   .modal-sheet .builder-row { box-shadow: none; border: 2px solid var(--line); }
   .builder-row-main { flex: 1; min-width: 0; }
   .builder-row input.field-input, .builder-row select.field-input { margin-bottom: var(--sp-2); font-size: 15px; padding: 9px 10px; }
-  .builder-row-fields { display: grid; grid-template-columns: 1fr 112px; gap: var(--sp-2); }
+  .builder-row-fields { display: grid; grid-template-columns: 1fr 136px; gap: var(--sp-2); }
   .builder-row-fields.full { grid-template-columns: 1fr; }
+  .builder-row-extras { display: flex; gap: var(--sp-2); align-items: flex-start; }
+  .builder-row-extras select { flex: 1; min-width: 0; }
   .icon-pick-btn { padding: 6px 12px 6px 6px; font-size: var(--fs-sm); --lip: 3px; }
   .icon-pick-btn .chip { width: 32px; height: 32px; border-radius: 9px; border-width: 2px; }
   .row-remove {
@@ -987,7 +989,7 @@
     doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, collection, query, where, getDocs, orderBy, limit, FieldPath,
     isNative, platform, buzz, remindersAllowed, askForReminders, syncReminders, clearReminders, notifyNow,
     openLink, savePdf, makePdf, onBackButton, onResume, hideSplash, billing,
-    ROUTINES, buildTasks
+    ROUTINES, buildTasks, DAY_CHOICES, tasksOn
   } from "./vendor/app.js";
 
   const firebaseConfig = {
@@ -1740,7 +1742,7 @@
     unsubChildLogs = onSnapshot(childLogsRefCurrent, (snap) => {
       childLogsData = snap.exists() ? snap.data() : { logs: {} };
       render();
-    });
+    }, () => {});
     if (opts.persist && sessionRole === 'parent' && familyData) {
       familyData.activeChildId = childId;
       saveFamily();
@@ -1970,7 +1972,7 @@
         firstSnapshot = false;
         renderKidsSummary();
         renderDailyRecap();
-      });
+      }, () => {});
     });
   }
 
@@ -2007,8 +2009,9 @@
     const children = Object.values(familyData.children || {});
     wrap.innerHTML = children.map((c) => {
       const log = (allChildLogs[c.id] && allChildLogs[c.id].logs && allChildLogs[c.id].logs[todayKey()]) || { tasks: {}, helpRequested: {} };
-      const total = c.tasks.length;
-      const done = Object.keys(log.tasks || {}).filter(id => log.tasks[id]).length;
+      const todays = tasksFor(c);
+      const total = todays.length;
+      const done = todays.filter(t => log.tasks && log.tasks[t.id]).length;
       const helpCount = Object.keys(log.helpRequested || {}).filter(id => log.helpRequested[id]).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
       const emoji = (allChildLogs[c.id] && allChildLogs[c.id].equippedEmoji) || c.emoji || 'smiley';
@@ -2082,8 +2085,10 @@
       if (!c.tasks || !c.tasks.length) return;
       const dayLog = allChildLogs[c.id] && allChildLogs[c.id].logs && allChildLogs[c.id].logs[yKey];
       if (!dayLog) return; // nothing logged for this kid yesterday — leave them out rather than showing a false "0/5"
-      const done = dayLog.tasksEverDone ? Object.keys(dayLog.tasksEverDone).length : 0;
-      const total = c.tasks.length;
+      const due = tasksFor(c, yKey);
+      if (!due.length) return;
+      const done = doneCount(dayLog, due);
+      const total = due.length;
       rows.push({ id: c.id, name: c.name, emoji: c.emoji || 'smiley', done, total, perfect: total > 0 && done === total });
     });
     return rows;
@@ -2346,6 +2351,17 @@
     const ampm = h >= 12 ? 'PM' : 'AM';
     h = h % 12; if (h === 0) h = 12;
     return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+  }
+
+  // Missions can be set to school days or weekends only, so "the list" always
+  // means the list for one particular day.
+  function dateFromKey(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); }
+  function tasksFor(child, dayKey) { return tasksOn(child && child.tasks, dayKey ? dateFromKey(dayKey) : new Date()); }
+  // Counts only missions still on the list, so removing one a kid already
+  // ticked can't leave the day stuck short of "all done".
+  function doneCount(log, tasks) {
+    const ever = (log && log.tasksEverDone) || {};
+    return tasks.filter((t) => ever[t.id]).length;
   }
 
   function todaysLog() {
@@ -2693,8 +2709,11 @@
     const list = document.getElementById('task-list');
     list.innerHTML = '';
 
-    const tasks = [...child.tasks].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+    const tasks = [...tasksFor(child)].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
     let completed = 0;
+    if (!tasks.length) {
+      list.innerHTML = `<div class="task-card settled" style="cursor:default;">${iconChip('sun-horizon', 'lg', 'sun')}<div class="task-info"><div class="task-title">Nothing on the list today</div><div class="task-desc">${child.tasks.length ? 'Enjoy the day off.' : 'A grown-up can add missions.'}</div></div></div>`;
+    }
 
     tasks.forEach((task) => {
       const done = !!log.tasks[task.id];
@@ -2869,8 +2888,9 @@
         // If this was the task the Transition Cue banner was counting down
         // to, they got there — clear it early instead of leaving it up.
         if (transitionCueTaskId === taskId) hideTransitionCue();
-        const allDoneEver = Object.keys(log.tasksEverDone).length === child.tasks.length;
-        if (isPremium()) {
+        const todays = tasksFor(child);
+        const allDoneEver = doneCount(log, todays) === todays.length;
+        if (isPremium() || CONFIG.freeCelebrations) {
           const pack = hypePackFor(child);
           const calm = !!child.calmCelebrations;
           const task = child.tasks.find(t => t.id === taskId);
@@ -2884,12 +2904,12 @@
             showHype(randomFrom(pack.small), false, calm, task ? task.emoji : 'star');
             playTaskChime();
           }
-          floatPoints(taskId, '+5');
+          if (isPremium()) floatPoints(taskId, '+5');
           addPoints(5);
         }
         if (allDoneEver) {
           maybeShowDailyCheckin();
-          const bonusUntil = checkStreakSecretGameBonus();
+          const bonusUntil = isPremium() && checkStreakSecretGameBonus();
           if (bonusUntil) {
             setTimeout(() => {
               burstFullScreen(60);
@@ -2986,7 +3006,7 @@
 
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const tasks = [...child.tasks].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+    const tasks = [...tasksFor(child)].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
     let currentTask = null;
     for (const t of tasks) {
@@ -3071,7 +3091,12 @@
             <div class="builder-row-fields full">
               <input class="field-input" data-field="desc" placeholder="Short note (optional)" value="${escapeAttr(item.desc || '')}">
             </div>
-            <button type="button" class="ghost-btn icon-pick-btn" style="width:auto;">${iconChip(iconVal, 'sm')}Change icon</button>
+            <div class="builder-row-extras">
+              <select class="field-input" data-field="days" aria-label="Which days">
+                ${DAY_CHOICES.map(([v, label]) => `<option value="${v}"${(item.days || 'all') === v ? ' selected' : ''}>${label}</option>`).join('')}
+              </select>
+              <button type="button" class="ghost-btn icon-pick-btn" style="width:auto;">${iconChip(iconVal, 'sm')}Icon</button>
+            </div>
           </div>
           <button class="row-remove" data-idx="${idx}" aria-label="Remove">${icon('x')}</button>
         `;
@@ -3084,9 +3109,10 @@
           <button class="row-remove" data-idx="${idx}" aria-label="Remove" style="align-self:center;">${icon('x')}</button>
         `;
       }
-      row.querySelectorAll('input').forEach((input) => {
+      row.querySelectorAll('input, select').forEach((input) => {
         input.addEventListener('input', () => {
-          builderDraft[idx][input.dataset.field] = input.value;
+          if (input.dataset.field === 'days' && input.value === 'all') delete builderDraft[idx].days;
+          else builderDraft[idx][input.dataset.field] = input.value;
         });
       });
       row.querySelector('.icon-pick-btn').addEventListener('click', () => openIconPicker(idx, iconField));
@@ -3243,13 +3269,14 @@
 
     const dailyRows = dateKeys.map((key) => {
       const log = logs[key];
-      const tasksDone = log && log.tasksEverDone ? Object.keys(log.tasksEverDone).length : 0;
+      const due = tasksFor(child, key);
+      const tasksDone = doneCount(log, due);
       const featsDone = log && log.featsEverDone ? Object.keys(log.featsEverDone).length : 0;
-      return { date: key, hasLog: !!log, tasksDone, tasksTotal: child.tasks.length, featsDone, checkin: log && log.checkin };
+      return { date: key, hasLog: !!log, tasksDone, tasksTotal: due.length, featsDone, checkin: log && log.checkin };
     });
 
     const loggedDays = dailyRows.filter(r => r.hasLog);
-    const totalTasksPossible = loggedDays.length * child.tasks.length;
+    const totalTasksPossible = loggedDays.reduce((sum, r) => sum + r.tasksTotal, 0);
     const totalTasksDone = loggedDays.reduce((sum, r) => sum + r.tasksDone, 0);
     const overallRate = totalTasksPossible ? Math.round((totalTasksDone / totalTasksPossible) * 100) : 0;
     const totalFeats = loggedDays.reduce((sum, r) => sum + r.featsDone, 0);
@@ -3259,19 +3286,22 @@
       const r = dailyRows[i];
       const fullyDone = r.hasLog && r.tasksTotal > 0 && r.tasksDone === r.tasksTotal;
       if (fullyDone) streak++;
+      else if (r.tasksTotal === 0) continue; // a day off doesn't break the streak
       else if (i === 0) continue; // today still in progress: skip it, don't break the streak
       else break;
     }
 
     const perTask = child.tasks.map((task) => {
-      let doneCount = 0;
+      let timesDone = 0;
       let helpCount = 0;
+      let daysDue = 0;
       loggedDays.forEach((r) => {
         const log = logs[r.date];
-        if (log && log.tasksEverDone && log.tasksEverDone[task.id]) doneCount++;
+        if (tasksOn([task], dateFromKey(r.date)).length) daysDue++;
+        if (log && log.tasksEverDone && log.tasksEverDone[task.id]) timesDone++;
         if (log && log.helpRequestedEver && log.helpRequestedEver[task.id]) helpCount++;
       });
-      return { title: task.title, emoji: task.emoji, done: doneCount, total: loggedDays.length, helpCount };
+      return { title: task.title, emoji: task.emoji, done: timesDone, total: Math.max(daysDue, timesDone), helpCount };
     });
     const totalHelpRequests = perTask.reduce((sum, t) => sum + t.helpCount, 0);
 
@@ -5523,6 +5553,10 @@
         <div class="theme-grid" id="setup-routines" style="grid-template-columns:1fr;">
           ${ROUTINES.map((x) => `<button type="button" class="theme-opt${picked.includes(x.id) ? ' selected' : ''}" aria-pressed="${picked.includes(x.id)}" data-id="${x.id}" style="flex-direction:row; justify-content:flex-start; text-align:left;">${iconChip(x.icon)}<span>${x.label}<span class="txt">${x.hint}</span></span></button>`).join('')}
         </div>
+        <label class="toggle-row" id="setup-school-row" style="margin-bottom:var(--sp-3);">
+          <input type="checkbox" id="setup-school-only">
+          <span>Skip the school missions on weekends</span>
+        </label>
         <button class="primary-btn go" id="setup-done" style="width:100%;">Build the list</button>
         <button class="link-btn" id="setup-back">Back</button>`);
       root.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
@@ -5534,13 +5568,16 @@
           x.classList.toggle('selected', on);
           x.setAttribute('aria-pressed', on);
         });
+        showSchoolRow();
       }));
+      const showSchoolRow = () => document.getElementById('setup-school-row').classList.toggle('hidden', !picked.some((id) => id === 'morning' || id === 'afternoon'));
+      showSchoolRow();
       document.getElementById('setup-back').addEventListener('click', stepName);
       document.getElementById('setup-done').addEventListener('click', async () => {
         const child = familyData.children[childId || familyData.activeChildId];
         child.name = name;
         child.emoji = chosenIcon;
-        child.tasks = buildTasks(picked, makeId);
+        child.tasks = buildTasks(picked, makeId, document.getElementById('setup-school-only').checked);
         delete familyData.setupPending;
         await saveFamily();
         render();
@@ -5550,7 +5587,7 @@
 
     function stepReady(child) {
       sheet(`
-        <div class="sheet-head">${iconChip('check-fat', 'lg', 'go')}<div><h2>${escapeHtml(child.name)}'s list is ready</h2><p>${child.tasks.length} missions, starting ${formatTime(child.tasks[0].time)}.</p></div></div>
+        <div class="sheet-head">${iconChip('check-fat', 'lg', 'go')}<div><h2>${escapeHtml(child.name)}'s list is ready</h2><p>${child.tasks.length} missions, starting ${formatTime(child.tasks[0].time)}.${tasksFor(child).length < child.tasks.length ? ' School ones show Monday to Friday.' : ''}</p></div></div>
         <ul class="info-list">
           <li>${iconChip('hand-heart', 'sm', 'pink')}<div><strong>Sharing your phone?</strong><span class="txt">Tap "Hand to kid" under the list. They can tick things off but not change anything.</span></div></li>
           <li>${iconChip('device-mobile', 'sm', 'cobalt')}<div><strong>They have their own device?</strong><span class="txt">Get a sign-in code from the parent menu.</span></div></li>
@@ -6202,16 +6239,25 @@
     document.getElementById('parent-nudge-banner').classList.add('hidden');
   });
 
+  let checksDay = todayKey();
   function runPeriodicChecks() {
     if (!familyData || !activeChildId || els.appScreen.classList.contains('hidden')) return;
     const child = activeChild();
-    if (!child || !child.tasks || !child.tasks.length) return;
+    // A tablet left on overnight: start the new day clean.
+    if (todayKey() !== checksDay) {
+      checksDay = todayKey();
+      nudgedTaskIds.clear();
+      transitionCuedTaskIds.clear();
+      render();
+    }
+    const todays = child ? tasksFor(child) : [];
+    if (!todays.length) return;
     const log = todaysLog();
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
 
     if (sessionRole === 'kid') {
-      child.tasks.forEach((t) => {
+      todays.forEach((t) => {
         if (log.tasksEverDone && log.tasksEverDone[t.id]) return;
         if (nudgedTaskIds.has(t.id)) return;
         if (timeToMinutes(t.time) <= nowMin) {
@@ -6241,7 +6287,7 @@
       // 2pm), since 9am's number is smaller — even though 9am has already
       // passed and produces a negative/invalid minutesUntil, silently
       // preventing the cue from ever firing for the real upcoming task.
-      const upcoming = child.tasks
+      const upcoming = todays
         .filter(t => !(log.tasksEverDone && log.tasksEverDone[t.id]))
         .filter(t => !!t.time) // has a time set at all — 00:00 is a valid time, not "unset"
         .map(t => ({ task: t, minutesUntil: timeToMinutes(t.time) - nowMin }))
@@ -6253,15 +6299,15 @@
       }
     }
 
-    const lastTaskTime = child.tasks.reduce((max, t) => Math.max(max, timeToMinutes(t.time)), 0);
+    const lastTaskTime = todays.reduce((max, t) => Math.max(max, timeToMinutes(t.time)), 0);
     const pastRoutineEnd = lastTaskTime > 0 && nowMin >= lastTaskTime;
-    const everDoneCount = Object.keys(log.tasksEverDone || {}).length;
-    const allDoneEver = everDoneCount === child.tasks.length;
+    const everDoneCount = doneCount(log, todays);
+    const allDoneEver = everDoneCount === todays.length;
 
     if (pastRoutineEnd && !allDoneEver) maybeShowDailyCheckin();
 
     if (sessionRole === 'parent' && pastRoutineEnd && !allDoneEver && !log.parentBannerShown) {
-      showParentBanner(child, child.tasks.length - everDoneCount);
+      showParentBanner(child, todays.length - everDoneCount);
     }
   }
 

@@ -23,6 +23,7 @@ jobs:
       - run: npm run test:rules
       - run: npx playwright install --with-deps chromium
       - run: npm run test:app
+      - run: npm run test:e2e
       - name: The committed build is up to date
         run: git diff --exit-code --stat -- product
   android:
